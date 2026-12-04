@@ -8,6 +8,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, File, Query, Request, Response, UploadFile, status
 from redis.exceptions import RedisError
+from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, DbDep, SettingsDep, enforce_rate_limit, error
 from app.api.schemas import (
@@ -23,13 +24,21 @@ from app.api.schemas import (
     UploadResponse,
     ValidationIssueResponse,
 )
+from app.core.config import Settings
 from app.core.logging import get_logger
 from app.db.models import Document
 from app.domain.enums import DocumentStatus
 from app.domain.errors import DocumentProcessingError, ErrorCode
 from app.extraction.validation_rules import ValidationContext
 from app.ingestion.storage import safe_unlink, store_upload
-from app.pipeline.runner import build_prompt_input, store_and_validate
+from app.llm.gemini import build_provider
+from app.pipeline.runner import (
+    DocumentPipeline,
+    PipelineDeps,
+    build_prompt_input,
+    store_and_validate,
+)
+from app.pipelines.image_pipeline import OcrEngine
 from app.repositories import documents as doc_repo
 from app.repositories import extractions as ext_repo
 from app.repositories import pages as page_repo
@@ -65,6 +74,26 @@ def _pagination(settings: SettingsDep, limit: int | None, offset: int) -> Pagina
 
 def _enqueue(document_id: uuid.UUID) -> None:
     celery_app.send_task("documents.process", args=[str(document_id)])
+
+
+def _dispatch_document(
+    document_id: uuid.UUID, request: Request, db: Session, settings: Settings
+) -> None:
+    if settings.task_execution_mode != "inline":
+        _enqueue(document_id)
+        return
+    pipeline = DocumentPipeline(
+        PipelineDeps(
+            settings=settings,
+            session_factory=request.app.state.session_factory,
+            redactor=request.app.state.redactor,
+            ocr=OcrEngine(settings),
+            embedder=request.app.state.embedder,
+            provider=build_provider(settings),
+        )
+    )
+    pipeline.run(document_id, enqueue_embeddings=None)
+    db.expire_all()
 
 
 @router.post(
@@ -103,7 +132,7 @@ def upload_document(
     )
     db.commit()  # the worker must see the row before the task runs
     try:
-        _enqueue(document.id)
+        _dispatch_document(document.id, request, db, settings)
     except (RedisError, OSError) as exc:
         doc_repo.update_document_status(
             db,
@@ -117,6 +146,7 @@ def upload_document(
             ErrorCode.QUEUE_UNAVAILABLE.value,
             "document stored but the processing queue is unavailable; retry via /reprocess",
         ) from exc
+    document = _get_document(db, document.id)
     response.headers["Location"] = f"/documents/{document.id}"
     logger.info(
         "document_uploaded",
@@ -172,7 +202,13 @@ def delete_document(
     response_model=DocumentResponse,
     status_code=status.HTTP_202_ACCEPTED,
 )
-def reprocess_document(document_id: uuid.UUID, user: CurrentUser, db: DbDep) -> DocumentResponse:
+def reprocess_document(
+    request: Request,
+    document_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbDep,
+    settings: SettingsDep,
+) -> DocumentResponse:
     """Re-queue a failed/completed/needs_review document (creates a new extraction version)."""
     _get_document(db, document_id)
     try:
@@ -181,13 +217,14 @@ def reprocess_document(document_id: uuid.UUID, user: CurrentUser, db: DbDep) -> 
         raise error(status.HTTP_409_CONFLICT, "invalid_state", str(exc)) from exc
     db.commit()
     try:
-        _enqueue(document_id)
+        _dispatch_document(document_id, request, db, settings)
     except (RedisError, OSError) as exc:
         raise error(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             ErrorCode.QUEUE_UNAVAILABLE.value,
             "processing queue unavailable",
         ) from exc
+    document = _get_document(db, document_id)
     return DocumentResponse.model_validate(document)
 
 

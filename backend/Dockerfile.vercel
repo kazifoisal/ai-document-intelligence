@@ -1,0 +1,42 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    HF_HOME=/models \
+    EMBEDDING_CACHE_DIR=/models \
+    UPLOAD_DIR=/tmp/uploads \
+    PORT=80
+
+WORKDIR /app
+
+# Runtime system deps: curl, libpq (psycopg), Tesseract OCR + English data, OpenCV/torch libs.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    libpq5 \
+    tesseract-ocr \
+    tesseract-ocr-eng \
+    libglib2.0-0 \
+    libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+# CPU-only torch first so sentence-transformers does not pull CUDA wheels.
+RUN pip install --upgrade pip \
+    && pip install --index-url https://download.pytorch.org/whl/cpu torch
+
+COPY pyproject.toml /app/pyproject.toml
+RUN mkdir -p /app/app && touch /app/app/__init__.py \
+    && pip install /app && pip uninstall -y docintel-backend
+
+ARG EMBEDDING_MODEL_NAME=sentence-transformers/all-MiniLM-L6-v2
+RUN python -c "from sentence_transformers import SentenceTransformer; \
+SentenceTransformer('${EMBEDDING_MODEL_NAME}', cache_folder='/models')"
+
+COPY app /app/app
+COPY alembic.ini /app/alembic.ini
+COPY alembic /app/alembic
+RUN pip install --no-deps /app && mkdir -p /tmp/uploads
+
+EXPOSE 80
+
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-80}"]

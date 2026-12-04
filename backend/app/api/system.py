@@ -55,6 +55,17 @@ def probe_queue_stats(
     request: Request, settings: Annotated[Settings, Depends(get_app_settings)]
 ) -> QueueStats:
     """Dependency fetching broker/worker queue stats (reusing injected Redis if present)."""
+    if settings.task_execution_mode == "inline":
+        return QueueStats(
+            broker_ok=True,
+            queued_tasks=0,
+            dead_letter_tasks=0,
+            active_tasks=0,
+            reserved_tasks=0,
+            scheduled_tasks=0,
+            workers_online=1,
+            workers=["inline-serverless"],
+        )
     client: Redis | None = None
     limiter = getattr(request.app.state, "rate_limiter", None)
     if limiter is not None and hasattr(limiter, "_redis"):

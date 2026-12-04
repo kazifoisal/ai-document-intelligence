@@ -114,11 +114,20 @@ def probe_database(request: Request) -> DatabaseHealth:
 
 def probe_redis(settings: Annotated[Settings, Depends(get_app_settings)]) -> RedisHealth:
     """Run live Redis health probe against the configured Redis instance."""
+    if settings.rate_limit_backend == "memory" and settings.task_execution_mode == "inline":
+        return RedisHealth(ok=True, latency_ms=0.0)
     return check_redis_health(settings)
 
 
 def probe_worker(settings: Annotated[Settings, Depends(get_app_settings)]) -> WorkerHealth:
     """Run live Celery worker inspect ping using configured timeout."""
+    if settings.task_execution_mode == "inline":
+        return WorkerHealth(
+            ok=True,
+            latency_ms=0.0,
+            workers_online=1,
+            workers=["inline-serverless"],
+        )
     return check_worker_health(settings)
 
 

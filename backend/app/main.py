@@ -17,6 +17,7 @@ from app.api.middleware import (
     AccessLogMiddleware,
     MaxBodySizeMiddleware,
     SecurityHeadersMiddleware,
+    StripApiPrefixMiddleware,
 )
 from app.api.search import router as search_router
 from app.api.system import router as system_v1_router
@@ -27,7 +28,7 @@ from app.core.redaction import build_redactor
 from app.db.session import create_db_engine, create_session_factory
 from app.processing.embeddings import SentenceTransformerEmbedder
 from app.security.bootstrap import bootstrap_admin
-from app.security.rate_limit import RateLimiter
+from app.security.rate_limit import InMemoryRateLimiter, RateLimiter
 
 _OPENAPI_TAGS = [
     {
@@ -62,15 +63,19 @@ def create_app(settings: Settings | None = None, *, bootstrap: bool = True) -> F
         engine = create_db_engine(resolved)
         application.state.db_engine = engine
         application.state.session_factory = create_session_factory(engine)
-        redis_client = Redis.from_url(
-            resolved.redis_url,
-            socket_connect_timeout=resolved.redis_socket_timeout_seconds,
-            socket_timeout=resolved.redis_socket_timeout_seconds,
-            max_connections=resolved.redis_max_connections,
-        )
-        application.state.rate_limiter = RateLimiter(
-            redis_client, resolved.rate_limit_window_seconds
-        )
+        redis_client: Redis | None = None
+        if resolved.rate_limit_backend == "memory":
+            application.state.rate_limiter = InMemoryRateLimiter(resolved.rate_limit_window_seconds)
+        else:
+            redis_client = Redis.from_url(
+                resolved.redis_url,
+                socket_connect_timeout=resolved.redis_socket_timeout_seconds,
+                socket_timeout=resolved.redis_socket_timeout_seconds,
+                max_connections=resolved.redis_max_connections,
+            )
+            application.state.rate_limiter = RateLimiter(
+                redis_client, resolved.rate_limit_window_seconds
+            )
         resolved.upload_dir.mkdir(parents=True, exist_ok=True)
         if bootstrap:
             try:
@@ -89,7 +94,8 @@ def create_app(settings: Settings | None = None, *, bootstrap: bool = True) -> F
         try:
             yield
         finally:
-            redis_client.close()
+            if redis_client is not None:
+                redis_client.close()
             engine.dispose()
             logger.info("api_shutdown")
 
@@ -134,6 +140,7 @@ def create_app(settings: Settings | None = None, *, bootstrap: bool = True) -> F
     )
     application.add_middleware(SecurityHeadersMiddleware)
     application.add_middleware(AccessLogMiddleware)
+    application.add_middleware(StripApiPrefixMiddleware)
 
     # Primary documented API under /api/v1
     application.include_router(system_v1_router, prefix="/api/v1")

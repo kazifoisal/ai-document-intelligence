@@ -69,6 +69,8 @@ class Settings(BaseSettings):
     rate_limit_search_per_minute: int = Field(default=30, ge=1)
     rate_limit_sse_per_minute: int = Field(default=30, ge=1)
     rate_limit_window_seconds: int = Field(default=60, ge=1, le=3600)
+    rate_limit_backend: Literal["redis", "memory"] = Field(default="redis")
+    task_execution_mode: Literal["celery", "inline"] = Field(default="celery")
     max_upload_files_per_request: int = Field(default=20, ge=1, le=200)
     reprocess_failed_default_limit: int = Field(default=100, ge=1, le=1000)
     health_worker_ping_timeout_seconds: float = Field(default=2.0, ge=0.1, le=30.0)

@@ -20,7 +20,7 @@ from app.core.logging import get_logger
 from app.core.redaction import SecretRedactor
 from app.processing.embeddings import Embedder
 from app.repositories import users as user_repo
-from app.security.rate_limit import RateLimiter
+from app.security.rate_limit import InMemoryRateLimiter, RateLimiter
 from app.security.tokens import InvalidTokenError, decode_access_token
 
 logger = get_logger(__name__)
@@ -101,8 +101,8 @@ SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
 DbDep = Annotated[Session, Depends(get_db)]
 
 
-def _limiter(request: Request) -> RateLimiter:
-    limiter: RateLimiter = request.app.state.rate_limiter
+def _limiter(request: Request) -> RateLimiter | InMemoryRateLimiter:
+    limiter: RateLimiter | InMemoryRateLimiter = request.app.state.rate_limiter
     return limiter
 
 

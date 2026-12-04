@@ -15,6 +15,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, File, Query, Request, Response, UploadFile, status
 from fastapi.responses import FileResponse, StreamingResponse
 from redis.exceptions import RedisError
+from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, DbDep, SettingsDep, enforce_rate_limit, error
 from app.api.errors import error_responses
@@ -36,13 +37,21 @@ from app.api.schemas import (
     UploadedJobItem,
     ValidationIssueResponse,
 )
+from app.core.config import Settings
 from app.core.logging import get_logger
 from app.db.models import Document
 from app.domain.enums import DocumentStatus, StageStatus
 from app.domain.errors import DocumentProcessingError, ErrorCode
 from app.extraction.validation_rules import ValidationContext
 from app.ingestion.storage import StoredUpload, safe_unlink, store_upload
-from app.pipeline.runner import build_prompt_input, store_and_validate
+from app.llm.gemini import build_provider
+from app.pipeline.runner import (
+    DocumentPipeline,
+    PipelineDeps,
+    build_prompt_input,
+    store_and_validate,
+)
+from app.pipelines.image_pipeline import OcrEngine
 from app.repositories import documents as doc_repo
 from app.repositories import extractions as ext_repo
 from app.repositories import pages as page_repo
@@ -97,6 +106,27 @@ def _pagination(settings: SettingsDep, limit: int | None, offset: int) -> Pagina
 def _enqueue(document_id: uuid.UUID) -> str:
     result = celery_app.send_task("documents.process", args=[str(document_id)])
     return str(getattr(result, "id", "") or document_id)
+
+
+def _dispatch_document(
+    document_id: uuid.UUID, request: Request, db: Session, settings: Settings
+) -> str:
+    """Queue via Celery by default or execute inline in single-process serverless mode."""
+    if settings.task_execution_mode != "inline":
+        return _enqueue(document_id)
+    pipeline = DocumentPipeline(
+        PipelineDeps(
+            settings=settings,
+            session_factory=request.app.state.session_factory,
+            redactor=request.app.state.redactor,
+            ocr=OcrEngine(settings),
+            embedder=request.app.state.embedder,
+            provider=build_provider(settings),
+        )
+    )
+    pipeline.run(document_id, enqueue_embeddings=None)
+    db.expire_all()
+    return f"inline-{uuid.uuid4().hex[:12]}"
 
 
 def _compute_stage_progress(
@@ -233,7 +263,7 @@ def upload_documents_v1(
 
     for document, duplicates in pending:
         try:
-            job_id = _enqueue(document.id)
+            job_id = _dispatch_document(document.id, request, db, settings)
         except (RedisError, OSError) as exc:
             doc_repo.update_document_status(
                 db,
@@ -250,10 +280,11 @@ def upload_documents_v1(
                 "document stored but processing queue is unavailable; retry via /reprocess",
                 details={"document_id": str(document.id)},
             ) from exc
+        refreshed = _get_document(db, document.id)
         jobs.append(
             UploadedJobItem(
                 job_id=job_id,
-                document=DocumentResponse.model_validate(document),
+                document=DocumentResponse.model_validate(refreshed),
                 duplicate_of=duplicates,
             )
         )
@@ -335,6 +366,7 @@ def list_documents_v1(
     description="Re-queue all failed documents (up to the configured limit) for fresh processing.",
 )
 def reprocess_failed_documents_v1(
+    request: Request,
     user: CurrentUser,
     db: DbDep,
     settings: SettingsDep,
@@ -354,15 +386,16 @@ def reprocess_failed_documents_v1(
     results: list[ReprocessJobResponse] = []
     for doc in requeued_docs:
         try:
-            job_id = _enqueue(doc.id)
+            job_id = _dispatch_document(doc.id, request, db, settings)
         except (RedisError, OSError) as exc:
             raise error(
                 status.HTTP_503_SERVICE_UNAVAILABLE,
                 ErrorCode.QUEUE_UNAVAILABLE.value,
                 "processing queue unavailable while requeuing failed documents",
             ) from exc
+        refreshed = _get_document(db, doc.id)
         results.append(
-            ReprocessJobResponse(document=DocumentResponse.model_validate(doc), job_id=job_id)
+            ReprocessJobResponse(document=DocumentResponse.model_validate(refreshed), job_id=job_id)
         )
     return ReprocessFailedResponse(requeued=results, total_requeued=len(results))
 
@@ -601,7 +634,11 @@ def patch_document_result_v1(
     description="Re-queue a completed, needs_review, or failed document for fresh extraction.",
 )
 def reprocess_document_v1(
-    document_id: uuid.UUID, user: CurrentUser, db: DbDep
+    request: Request,
+    document_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbDep,
+    settings: SettingsDep,
 ) -> ReprocessJobResponse:
     """Re-queue a single document and return its new Celery job ID."""
     _get_document(db, document_id)
@@ -611,13 +648,14 @@ def reprocess_document_v1(
         raise error(status.HTTP_409_CONFLICT, "invalid_state", str(exc)) from exc
     db.commit()
     try:
-        job_id = _enqueue(document_id)
+        job_id = _dispatch_document(document_id, request, db, settings)
     except (RedisError, OSError) as exc:
         raise error(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             ErrorCode.QUEUE_UNAVAILABLE.value,
             "processing queue unavailable",
         ) from exc
+    document = _get_document(db, document_id)
     return ReprocessJobResponse(document=DocumentResponse.model_validate(document), job_id=job_id)
 
 

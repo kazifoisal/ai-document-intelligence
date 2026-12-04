@@ -170,3 +170,34 @@ class SecurityHeadersMiddleware:
             await send(message)
 
         await self.app(scope, receive, send_wrapper)
+
+
+_API_PREFIX = "/api"
+_API_STRIP_EXACT = frozenset(
+    {
+        "/api/health",
+        "/api/health/live",
+        "/api/docs",
+        "/api/redoc",
+        "/api/openapi.json",
+    }
+)
+
+
+class StripApiPrefixMiddleware:
+    """Normalize ``/api/api/v1/...`` or ``/api/health`` when a proxy forwards ``/api`` verbatim."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http":
+            path = str(scope.get("path") or "")
+            if path.startswith("/api/api/v1") or path in _API_STRIP_EXACT:
+                updated = dict(scope)
+                updated["path"] = path[len(_API_PREFIX) :] or "/"
+                raw_path = scope.get("raw_path")
+                if isinstance(raw_path, bytes) and raw_path.startswith(b"/api/"):
+                    updated["raw_path"] = raw_path[len(_API_PREFIX) :]
+                scope = updated
+        await self.app(scope, receive, send)

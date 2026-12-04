@@ -14,7 +14,21 @@ export async function fetchHealth(baseUrl?: string): Promise<V1HealthResponse> {
     headers: { Accept: "application/json" },
   });
 
-  const payload = (await response.json()) as V1HealthResponse;
+  const contentType = response.headers.get("content-type") || "";
+  const rawText = await response.text();
+  if (!contentType.includes("application/json")) {
+    throw new Error(
+      `Backend API returned non-JSON response (HTTP ${response.status})`,
+    );
+  }
+  let payload: V1HealthResponse;
+  try {
+    payload = JSON.parse(rawText) as V1HealthResponse;
+  } catch {
+    throw new Error(
+      `Backend API returned invalid JSON payload (HTTP ${response.status})`,
+    );
+  }
   if (!response.ok && payload.status !== "degraded") {
     throw new Error(`Health endpoint failed with HTTP ${response.status}`);
   }
