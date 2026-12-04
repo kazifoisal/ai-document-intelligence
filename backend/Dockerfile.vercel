@@ -32,6 +32,9 @@ ARG EMBEDDING_MODEL_NAME=sentence-transformers/all-MiniLM-L6-v2
 RUN python -c "from sentence_transformers import SentenceTransformer; \
 SentenceTransformer('${EMBEDDING_MODEL_NAME}', cache_folder='/models')"
 
+ENV HF_HUB_OFFLINE=1 \
+    TRANSFORMERS_OFFLINE=1
+
 COPY app /app/app
 COPY alembic.ini /app/alembic.ini
 COPY alembic /app/alembic

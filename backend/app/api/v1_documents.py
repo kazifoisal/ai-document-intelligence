@@ -52,6 +52,7 @@ from app.pipeline.runner import (
     store_and_validate,
 )
 from app.pipelines.image_pipeline import OcrEngine
+from app.repositories import document_files as file_repo
 from app.repositories import documents as doc_repo
 from app.repositories import extractions as ext_repo
 from app.repositories import pages as page_repo
@@ -252,6 +253,11 @@ def upload_documents_v1(
                     sha256=stored.sha256,
                 ),
             )
+            if (
+                settings.max_db_file_store_bytes > 0
+                and stored.size_bytes <= settings.max_db_file_store_bytes
+            ):
+                file_repo.upsert_document_file(db, document.id, stored.path.read_bytes())
             seen_in_batch.setdefault(stored.sha256, []).append(document.id)
             pending.append((document, duplicates))
     except Exception:
@@ -692,23 +698,38 @@ def get_document_file_v1(
     user: CurrentUser,
     db: DbDep,
     settings: SettingsDep,
-) -> FileResponse:
+) -> Response:
     """Serve the safely stored original file for inline preview or download."""
     document = _get_document(db, document_id)
     upload_root = settings.upload_dir.resolve()
     stored = Path(document.stored_path).resolve()
-    if not stored.is_relative_to(upload_root) or not stored.is_file():
-        raise error(
-            status.HTTP_404_NOT_FOUND,
-            ErrorCode.FILE_MISSING.value,
-            "stored document file not found",
+    if stored.is_relative_to(upload_root) and stored.is_file():
+        return FileResponse(
+            path=stored,
+            media_type=document.mime_type,
+            filename=document.original_filename,
+            content_disposition_type="inline",
+            headers={
+                "X-Content-Type-Options": "nosniff",
+                "Cache-Control": "private, max-age=3600",
+            },
         )
-    return FileResponse(
-        path=stored,
-        media_type=document.mime_type,
-        filename=document.original_filename,
-        content_disposition_type="inline",
-        headers={"X-Content-Type-Options": "nosniff"},
+    blob = file_repo.get_document_file_bytes(db, document.id)
+    if blob is not None:
+        safe_name = document.original_filename.replace('"', "_")
+        return Response(
+            content=blob,
+            media_type=document.mime_type,
+            headers={
+                "Content-Disposition": f'inline; filename="{safe_name}"',
+                "X-Content-Type-Options": "nosniff",
+                "Cache-Control": "private, max-age=3600",
+            },
+        )
+    raise error(
+        status.HTTP_404_NOT_FOUND,
+        ErrorCode.FILE_MISSING.value,
+        "stored document file not found",
     )
 
 

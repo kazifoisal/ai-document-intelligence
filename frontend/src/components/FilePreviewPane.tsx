@@ -151,15 +151,27 @@ export function FilePreviewPane({ document, pages }: FilePreviewPaneProps) {
       )}
 
       {errorMsg && (
-        <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-950/40 p-4 text-xs text-rose-200">
-          <p>{errorMsg}</p>
-          <button
-            type="button"
-            onClick={() => setReloadSeq((s) => s + 1)}
-            className="mt-2 rounded border border-rose-500/40 px-2.5 py-1 text-xs text-rose-100 hover:bg-rose-900/40"
-          >
-            Retry Preview
-          </button>
+        <div role="alert" className="space-y-3 rounded-lg border border-rose-500/30 bg-rose-950/40 p-4 text-xs text-rose-200">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p>{errorMsg}</p>
+            <button
+              type="button"
+              onClick={() => setReloadSeq((s) => s + 1)}
+              className="rounded border border-rose-500/40 px-2.5 py-1 text-xs text-rose-100 hover:bg-rose-900/40"
+            >
+              Retry Preview
+            </button>
+          </div>
+          {pages.length > 0 && (
+            <div className="space-y-1.5 border-t border-rose-500/20 pt-3 text-slate-300">
+              <p className="text-[11px] font-medium text-slate-400">
+                Extracted text fallback (Page {pages[0].page_number}):
+              </p>
+              <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded bg-slate-950/80 p-3 font-mono text-[11px] text-slate-200">
+                {pages[0].extracted_text}
+              </pre>
+            </div>
+          )}
         </div>
       )}
 

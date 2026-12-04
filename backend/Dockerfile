@@ -37,6 +37,9 @@ RUN python -c "from sentence_transformers import SentenceTransformer; \
 SentenceTransformer('${EMBEDDING_MODEL_NAME}', cache_folder='/models')" \
     && chown -R appuser:appuser /models
 
+ENV HF_HUB_OFFLINE=1 \
+    TRANSFORMERS_OFFLINE=1
+
 # Application code.
 COPY app /app/app
 COPY alembic.ini /app/alembic.ini

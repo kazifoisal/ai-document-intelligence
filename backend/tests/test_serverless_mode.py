@@ -56,6 +56,42 @@ def test_serverless_settings_flags() -> None:
         _env_file=None,  # type: ignore[call-arg]
         rate_limit_backend="memory",
         task_execution_mode="inline",
+        max_db_file_store_mb=15,
+        embedding_preload_on_startup=True,
+        embedding_query_cache_size=64,
     )
     assert settings.rate_limit_backend == "memory"
     assert settings.task_execution_mode == "inline"
+    assert settings.max_db_file_store_bytes == 15 * 1024 * 1024
+    assert settings.embedding_preload_on_startup is True
+    assert settings.embedding_query_cache_size == 64
+
+
+def test_embedder_single_query_lru_cache() -> None:
+    from app.processing.embeddings import SentenceTransformerEmbedder
+
+    settings = Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        embedding_query_cache_size=2,
+    )
+    embedder = SentenceTransformerEmbedder(settings)
+    calls = 0
+
+    class _FakeModel:
+        def encode(self, texts: list[str], **kwargs: object) -> list[list[float]]:
+            nonlocal calls
+            calls += 1
+            return [[float(len(t)), 0.5] for t in texts]
+
+    embedder._model = _FakeModel()
+
+    v1 = embedder.embed(["steel bracket"])
+    v2 = embedder.embed(["steel bracket"])
+    v3 = embedder.embed(["other query"])
+    v4 = embedder.embed(["third query"])  # evicts "steel bracket"
+    v5 = embedder.embed(["steel bracket"])
+
+    assert v1 == v2 == v5
+    assert v3 != v1
+    assert v4 != v1
+    assert calls == 4

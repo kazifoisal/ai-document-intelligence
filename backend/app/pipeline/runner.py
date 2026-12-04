@@ -10,6 +10,7 @@ from __future__ import annotations
 import time
 import uuid
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -42,6 +43,7 @@ from app.pipelines.pdf_pipeline import PdfProgress, iter_pdf_page_batches, open_
 from app.pipelines.spreadsheet_pipeline import SheetPage, iter_spreadsheet_pages
 from app.processing.chunking import chunk_text
 from app.processing.embeddings import Embedder
+from app.repositories import document_files as file_repo
 from app.repositories import documents as doc_repo
 from app.repositories import embeddings as emb_repo
 from app.repositories import extractions as ext_repo
@@ -153,8 +155,15 @@ class DocumentPipeline:
             kind = self._file_check(document_id, path, mime)
             stats = self._extract_text(document_id, path, kind)
             if enqueue_embeddings is None:
-                self._embed(document_id)
-            result = self._llm_extract(document_id, stats)
+                with ThreadPoolExecutor(max_workers=2) as pool:
+                    embed_future = pool.submit(self._embed, document_id)
+                    try:
+                        result = self._llm_extract(document_id, stats)
+                    finally:
+                        # Ensure chunk embeddings finish cleanly even if LLM extraction fails.
+                        embed_future.result()
+            else:
+                result = self._llm_extract(document_id, stats)
             final = self._validate_and_store(document_id, result, stats)
         except DocumentProcessingError as exc:
             return self._fail(document_id, exc.as_error_text())
@@ -236,6 +245,12 @@ class DocumentPipeline:
 
     def _file_check(self, document_id: uuid.UUID, path: Path, mime: str) -> FileKind:
         with self.recorder.stage(document_id, "file_check") as details:
+            if not path.is_file():
+                with self.sf() as session:
+                    blob = file_repo.get_document_file_bytes(session, document_id)
+                if blob is not None:
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(blob)
             routed = route_file(path, self.settings)
             if routed.kind != KINDS_BY_MIME.get(mime):
                 raise DocumentProcessingError(

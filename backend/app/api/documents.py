@@ -39,6 +39,7 @@ from app.pipeline.runner import (
     store_and_validate,
 )
 from app.pipelines.image_pipeline import OcrEngine
+from app.repositories import document_files as file_repo
 from app.repositories import documents as doc_repo
 from app.repositories import extractions as ext_repo
 from app.repositories import pages as page_repo
@@ -130,6 +131,11 @@ def upload_document(
             sha256=stored.sha256,
         ),
     )
+    if (
+        settings.max_db_file_store_bytes > 0
+        and stored.size_bytes <= settings.max_db_file_store_bytes
+    ):
+        file_repo.upsert_document_file(db, document.id, stored.path.read_bytes())
     db.commit()  # the worker must see the row before the task runs
     try:
         _dispatch_document(document.id, request, db, settings)

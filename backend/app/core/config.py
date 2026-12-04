@@ -129,6 +129,7 @@ class Settings(BaseSettings):
     # File Uploads & Ingestion Limits
     upload_dir: Path = Field(default=Path("/data/uploads"))
     max_upload_size_mb: int = Field(default=100, ge=1, le=1024)
+    max_db_file_store_mb: int = Field(default=15, ge=0, le=100)
     upload_multipart_overhead_bytes: int = Field(default=1_048_576, ge=65_536, le=67_108_864)
     upload_chunk_size_bytes: int = Field(default=1_048_576, ge=4096, le=67_108_864)
     upload_sniff_bytes: int = Field(default=65_536, ge=512, le=4_194_304)
@@ -185,6 +186,8 @@ class Settings(BaseSettings):
     embedding_device: str = Field(default="cpu")
     embedding_cache_dir: Path = Field(default=Path("/models"))
     embedding_async_after_extraction: bool = Field(default=True)
+    embedding_preload_on_startup: bool = Field(default=False)
+    embedding_query_cache_size: int = Field(default=256, ge=0, le=10000)
     chunk_size_chars: int = Field(default=1000, ge=100, le=20000)
     chunk_overlap_chars: int = Field(default=150, ge=0, le=5000)
     search_default_top_k: int = Field(default=10, ge=1, le=100)
@@ -321,6 +324,11 @@ class Settings(BaseSettings):
     def max_upload_size_bytes(self) -> int:
         """Return maximum allowed upload file size in bytes."""
         return self.max_upload_size_mb * 1024 * 1024
+
+    @property
+    def max_db_file_store_bytes(self) -> int:
+        """Return maximum uploaded file size persisted in DB for ephemeral preview fallback."""
+        return self.max_db_file_store_mb * 1024 * 1024
 
     @property
     def spreadsheet_csv_encodings_list(self) -> list[str]:

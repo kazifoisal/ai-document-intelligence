@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -84,6 +85,12 @@ def create_app(settings: Settings | None = None, *, bootstrap: bool = True) -> F
                 logger.error("admin_bootstrap_failed", error=type(exc).__name__)
         for problem in resolved.insecure_defaults():
             logger.warning("insecure_default", problem=problem)
+        if resolved.embedding_preload_on_startup:
+            threading.Thread(
+                target=application.state.embedder.warmup,
+                daemon=True,
+                name="embedder-warmup",
+            ).start()
         logger.info(
             "api_startup",
             app_name=resolved.app_name,
