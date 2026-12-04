@@ -1,0 +1,10 @@
+field;value;qty;unit_price;amount
+invoice_number;INV-2026-1008;;;
+invoice_date;2026-10-08;;;
+supplier;Alpen Electro GmbH;;;
+customer;Hooli Services Inc;;;
+currency;EUR;;;
+line_item;Müller Kabel 5m;4;50.00;200.00
+subtotal;200.00;;;
+tax;38.00;;;
+total;238.00;;;

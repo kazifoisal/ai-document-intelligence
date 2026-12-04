@@ -1,0 +1,14 @@
+field,value,qty,unit_price,amount
+invoice_number,INV-2026-1014,,,
+invoice_date,2026-05-06,,,
+supplier,Bluefin Office Supplies Ltd,,,
+customer,Hooli Services Inc,,,
+currency,GBP,,,
+line_item,Industrial adhesive 1L,7,61.62,431.34
+line_item,Cable tie pack,8,83.35,666.80
+line_item,A4 copy paper box,8,181.83,1454.64
+line_item,A4 copy paper box,1,215.19,215.19
+line_item,Steel bracket M8,2,248.42,496.84
+subtotal,3264.81,,,
+tax,326.48,,,
+total,3591.29,,,

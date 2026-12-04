@@ -1,0 +1,240 @@
+{
+  "version": 1,
+  "documents": [
+    {
+      "file": "01_clean_digital_invoice.pdf",
+      "category": "digital_pdf",
+      "expect": {
+        "upload_status": 202,
+        "statuses": [
+          "completed"
+        ],
+        "rules": [],
+        "error_prefix": null,
+        "page_count": 1
+      },
+      "wait_before_next": false,
+      "notes": "Clean digital PDF extracted via PyMuPDF."
+    },
+    {
+      "file": "02_scanned_invoice.pdf",
+      "category": "scanned_pdf",
+      "expect": {
+        "upload_status": 202,
+        "statuses": [
+          "completed",
+          "needs_review"
+        ],
+        "rules": [],
+        "error_prefix": null,
+        "page_count": 1
+      },
+      "wait_before_next": false,
+      "notes": "Image-only PDF falling back to Tesseract OCR."
+    },
+    {
+      "file": "03_blurry_invoice.jpg",
+      "category": "blurry_jpg",
+      "expect": {
+        "upload_status": 202,
+        "statuses": [
+          "completed",
+          "needs_review"
+        ],
+        "rules": [],
+        "error_prefix": null,
+        "page_count": 1
+      },
+      "wait_before_next": false,
+      "notes": "Blurry & skewed JPEG exercising OpenCV deskew/denoise/thresholding."
+    },
+    {
+      "file": "04_clean_invoice.png",
+      "category": "png",
+      "expect": {
+        "upload_status": 202,
+        "statuses": [
+          "completed",
+          "needs_review"
+        ],
+        "rules": [],
+        "error_prefix": null,
+        "page_count": 1
+      },
+      "wait_before_next": false,
+      "notes": "Clean PNG image invoice processed through OCR."
+    },
+    {
+      "file": "05_multipage_invoice.tiff",
+      "category": "tiff",
+      "expect": {
+        "upload_status": 202,
+        "statuses": [
+          "completed",
+          "needs_review"
+        ],
+        "rules": [],
+        "error_prefix": null,
+        "page_count": 2
+      },
+      "wait_before_next": false,
+      "notes": "2-frame TIFF exercising multi-frame image OCR."
+    },
+    {
+      "file": "06_multisheet_invoice.xlsx",
+      "category": "xlsx",
+      "expect": {
+        "upload_status": 202,
+        "statuses": [
+          "completed"
+        ],
+        "rules": [],
+        "error_prefix": null,
+        "page_count": 2
+      },
+      "wait_before_next": false,
+      "notes": "Multi-sheet XLSX with merged title cell, empty spacer row, and 2 sheets."
+    },
+    {
+      "file": "07_legacy_invoice.xls",
+      "category": "xls",
+      "expect": {
+        "upload_status": 202,
+        "statuses": [
+          "completed"
+        ],
+        "rules": [],
+        "error_prefix": null,
+        "page_count": 1
+      },
+      "wait_before_next": false,
+      "notes": "Legacy binary BIFF8 .xls parsed via xlrd."
+    },
+    {
+      "file": "08_semicolon_invoice.csv",
+      "category": "csv",
+      "expect": {
+        "upload_status": 202,
+        "statuses": [
+          "completed"
+        ],
+        "rules": [],
+        "error_prefix": null,
+        "page_count": 1
+      },
+      "wait_before_next": false,
+      "notes": "Semicolon-delimited UTF-8 CSV with umlaut description."
+    },
+    {
+      "file": "09_corrupted.pdf",
+      "category": "corrupted_pdf",
+      "expect": {
+        "upload_status": 202,
+        "statuses": [
+          "failed"
+        ],
+        "rules": [],
+        "error_prefix": "corrupted_file:",
+        "page_count": null
+      },
+      "wait_before_next": false,
+      "notes": "Truncated invalid PDF fails cleanly with corrupted_file."
+    },
+    {
+      "file": "10_password_protected.pdf",
+      "category": "password_pdf",
+      "expect": {
+        "upload_status": 202,
+        "statuses": [
+          "failed"
+        ],
+        "rules": [],
+        "error_prefix": "password_protected_pdf:",
+        "page_count": null
+      },
+      "wait_before_next": false,
+      "notes": "AES-256 encrypted PDF fails cleanly with password_protected_pdf."
+    },
+    {
+      "file": "11_math_error_invoice.pdf",
+      "category": "math_error",
+      "expect": {
+        "upload_status": 202,
+        "statuses": [
+          "needs_review"
+        ],
+        "rules": [
+          "TOTAL_MISMATCH"
+        ],
+        "error_prefix": null,
+        "page_count": 1
+      },
+      "wait_before_next": false,
+      "notes": "Printed total 129.00 != 100.00 + 19.00 triggers TOTAL_MISMATCH and needs_review."
+    },
+    {
+      "file": "12a_duplicate_original.pdf",
+      "category": "duplicate_original",
+      "expect": {
+        "upload_status": 202,
+        "statuses": [
+          "completed"
+        ],
+        "rules": [],
+        "error_prefix": null,
+        "page_count": 1
+      },
+      "wait_before_next": true,
+      "notes": "First upload of INV-2026-1012 succeeds cleanly; pair waits before 12b."
+    },
+    {
+      "file": "12b_duplicate_copy.pdf",
+      "category": "duplicate_copy",
+      "expect": {
+        "upload_status": 202,
+        "statuses": [
+          "needs_review"
+        ],
+        "rules": [
+          "DUPLICATE_INVOICE"
+        ],
+        "error_prefix": null,
+        "page_count": 1
+      },
+      "wait_before_next": false,
+      "notes": "Second copy with same invoice number + supplier triggers DUPLICATE_INVOICE."
+    },
+    {
+      "file": "13a_crossdoc_invoice.pdf",
+      "category": "crossdoc_pdf",
+      "expect": {
+        "upload_status": 202,
+        "statuses": [
+          "completed"
+        ],
+        "rules": [],
+        "error_prefix": null,
+        "page_count": 1
+      },
+      "wait_before_next": true,
+      "notes": "Baseline PDF for cross-document reconciliation (1190.00 EUR); pair waits before 13b."
+    },
+    {
+      "file": "13b_crossdoc_ledger.xlsx",
+      "category": "crossdoc_xlsx",
+      "expect": {
+        "upload_status": 202,
+        "statuses": [
+          "needs_review"
+        ],
+        "rules": [
+          "CROSS_DOC_MISMATCH"
+        ],
+        "error_prefix": null,
+        "page_count": 1
+      },
+      "wait_before_next": false,
+      "notes": "Matching INV-2026-1013 Excel ledger with 1249.50 EUR triggers CROSS_DOC_MISMATCH."
+    }
+  ]
+}

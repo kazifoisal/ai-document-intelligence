@@ -1,0 +1,652 @@
+{
+  "synthetic": true,
+  "seed": 42,
+  "generator": "evaluation/generate_corpus.py",
+  "documents": [
+    {
+      "file": "digital_invoice_01.pdf",
+      "category": "digital_pdf",
+      "synthetic": true,
+      "sha256": "7755ad48df5d7333f67ee9715bef962078e6b92e629d6f7a5899f05f531c9cb4",
+      "size_bytes": 2998,
+      "note": "",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "completed",
+          "needs_review"
+        ],
+        "error_code": null,
+        "fields": {
+          "invoice_number": "INV-2026-1001",
+          "invoice_date": "2026-02-26",
+          "supplier_name": "Maple Ridge Printing Co",
+          "customer_name": "Stark Fabrication AG",
+          "subtotal": "1288.32",
+          "tax": "244.78",
+          "total": "1533.10",
+          "currency": "USD",
+          "line_item_count": 2
+        },
+        "expected_rules": [],
+        "ocr": false,
+        "source_text": "INVOICE\nInvoice Number: INV-2026-1001\nInvoice Date: 2026-02-26\nFrom: Maple Ridge Printing Co\nBill To: Stark Fabrication AG\nDescription | Qty | Unit Price | Amount\nSteel bracket M8 | 12 | 91.62 | 1099.44\nSafety gloves pair | 4 | 47.22 | 188.88\nSubtotal: 1288.32 USD\nTax (19%): 244.78 USD\nTotal Due: 1533.10 USD\nPayment terms: 30 days net. Thank you for your business."
+      }
+    },
+    {
+      "file": "digital_invoice_02.pdf",
+      "category": "digital_pdf",
+      "synthetic": true,
+      "sha256": "88288f58edc3b2266a006845fc705c2ca4926a83a5775c06b27dcaff73f415a0",
+      "size_bytes": 3587,
+      "note": "",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "completed",
+          "needs_review"
+        ],
+        "error_code": null,
+        "fields": {
+          "invoice_number": "INV-2026-1002",
+          "invoice_date": "2026-08-09",
+          "supplier_name": "Copperline Industrial AG",
+          "customer_name": "Umbrella Retail BV",
+          "subtotal": "1948.98",
+          "tax": "389.80",
+          "total": "2338.78",
+          "currency": "EUR",
+          "line_item_count": 5
+        },
+        "expected_rules": [],
+        "ocr": false,
+        "source_text": "INVOICE\nInvoice Number: INV-2026-1002\nInvoice Date: 2026-08-09\nFrom: Copperline Industrial AG\nBill To: Umbrella Retail BV\nDescription | Qty | Unit Price | Amount\nSteel bracket M8 | 1 | 32.20 | 32.20\nSafety gloves pair | 4 | 167.09 | 668.36\nSteel bracket M8 | 9 | 66.65 | 599.85\nPallet wrap roll | 4 | 148.69 | 594.76\nCable tie pack | 1 | 53.81 | 53.81\nSubtotal: 1948.98 EUR\nTax (20%): 389.80 EUR\nTotal Due: 2338.78 EUR\nPayment terms: 30 days net. Thank you for your business."
+      }
+    },
+    {
+      "file": "digital_invoice_03.pdf",
+      "category": "digital_pdf",
+      "synthetic": true,
+      "sha256": "c67504277e25ae47310e47fab1277b1904e986bb2239e9851bf269136cb7f718",
+      "size_bytes": 3391,
+      "note": "",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "completed",
+          "needs_review"
+        ],
+        "error_code": null,
+        "fields": {
+          "invoice_number": "INV-2026-1003",
+          "invoice_date": "2026-07-17",
+          "supplier_name": "Northwind Components GmbH",
+          "customer_name": "Vandelay Imports Ltd",
+          "subtotal": "1559.39",
+          "tax": "109.16",
+          "total": "1668.55",
+          "currency": "GBP",
+          "line_item_count": 4
+        },
+        "expected_rules": [],
+        "ocr": false,
+        "source_text": "INVOICE\nInvoice Number: INV-2026-1003\nInvoice Date: 2026-07-17\nFrom: Northwind Components GmbH\nBill To: Vandelay Imports Ltd\nDescription | Qty | Unit Price | Amount\nA4 copy paper box | 2 | 125.99 | 251.98\nA4 copy paper box | 6 | 114.20 | 685.20\nCable tie pack | 1 | 240.61 | 240.61\nLED panel 60x60 | 9 | 42.40 | 381.60\nSubtotal: 1559.39 GBP\nTax (7%): 109.16 GBP\nTotal Due: 1668.55 GBP\nPayment terms: 30 days net. Thank you for your business."
+      }
+    },
+    {
+      "file": "digital_invoice_04.pdf",
+      "category": "digital_pdf",
+      "synthetic": true,
+      "sha256": "ede44c99fc1a661237aceab70f62a97f49b2d6af9e8f1895bf77e49fbaa9d061",
+      "size_bytes": 3197,
+      "note": "",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "completed",
+          "needs_review"
+        ],
+        "error_code": null,
+        "fields": {
+          "invoice_number": "INV-2026-1004",
+          "invoice_date": "2026-05-27",
+          "supplier_name": "Larkspur Logistics BV",
+          "customer_name": "Stark Fabrication AG",
+          "subtotal": "608.48",
+          "tax": "121.70",
+          "total": "730.18",
+          "currency": "GBP",
+          "line_item_count": 3
+        },
+        "expected_rules": [],
+        "ocr": false,
+        "source_text": "INVOICE\nInvoice Number: INV-2026-1004\nInvoice Date: 2026-05-27\nFrom: Larkspur Logistics BV\nBill To: Stark Fabrication AG\nDescription | Qty | Unit Price | Amount\nA4 copy paper box | 1 | 218.18 | 218.18\nSafety gloves pair | 5 | 27.64 | 138.20\nSafety gloves pair | 2 | 126.05 | 252.10\nSubtotal: 608.48 GBP\nTax (20%): 121.70 GBP\nTotal Due: 730.18 GBP\nPayment terms: 30 days net. Thank you for your business."
+      }
+    },
+    {
+      "file": "digital_invoice_05.pdf",
+      "category": "digital_pdf",
+      "synthetic": true,
+      "sha256": "eac7fdf1b3d3d1384455816770b5ac696edf3ba98075d800d46e71b2273cda1f",
+      "size_bytes": 3422,
+      "note": "",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "completed",
+          "needs_review"
+        ],
+        "error_code": null,
+        "fields": {
+          "invoice_number": "INV-2026-1005",
+          "invoice_date": "2026-05-10",
+          "supplier_name": "Bluefin Office Supplies Ltd",
+          "customer_name": "Hooli Services Inc",
+          "subtotal": "7849.54",
+          "tax": "549.47",
+          "total": "8399.01",
+          "currency": "GBP",
+          "line_item_count": 4
+        },
+        "expected_rules": [],
+        "ocr": false,
+        "source_text": "INVOICE\nInvoice Number: INV-2026-1005\nInvoice Date: 2026-05-10\nFrom: Bluefin Office Supplies Ltd\nBill To: Hooli Services Inc\nDescription | Qty | Unit Price | Amount\nToner cartridge black | 4 | 221.10 | 884.40\nCable tie pack | 12 | 225.48 | 2,705.76\nA4 copy paper box | 10 | 209.56 | 2,095.60\nIndustrial adhesive 1L | 9 | 240.42 | 2,163.78\nSubtotal: 7,849.54 GBP\nTax (7%): 549.47 GBP\nTotal Due: 8,399.01 GBP\nPayment terms: 30 days net. Thank you for your business."
+      }
+    },
+    {
+      "file": "digital_invoice_06.pdf",
+      "category": "digital_pdf",
+      "synthetic": true,
+      "sha256": "cfd5529ca6e68ee70b17eab4f35a618a0526e6237018f8951e24180610cdb422",
+      "size_bytes": 3194,
+      "note": "",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "completed",
+          "needs_review"
+        ],
+        "error_code": null,
+        "fields": {
+          "invoice_number": "INV-2026-1006",
+          "invoice_date": "2026-10-22",
+          "supplier_name": "Maple Ridge Printing Co",
+          "customer_name": "Umbrella Retail BV",
+          "subtotal": "1015.51",
+          "tax": "101.55",
+          "total": "1117.06",
+          "currency": "EUR",
+          "line_item_count": 3
+        },
+        "expected_rules": [],
+        "ocr": false,
+        "source_text": "INVOICE\nInvoice Number: INV-2026-1006\nInvoice Date: 2026-10-22\nFrom: Maple Ridge Printing Co\nBill To: Umbrella Retail BV\nDescription | Qty | Unit Price | Amount\nToner cartridge black | 1 | 76.55 | 76.55\nSteel bracket M8 | 6 | 132.95 | 797.70\nCable tie pack | 2 | 70.63 | 141.26\nSubtotal: 1,015.51 EUR\nTax (10%): 101.55 EUR\nTotal Due: 1,117.06 EUR\nPayment terms: 30 days net. Thank you for your business."
+      }
+    },
+    {
+      "file": "scanned_invoice_01.pdf",
+      "category": "scanned_pdf",
+      "synthetic": true,
+      "sha256": "2c8154f4eeb8c2faf01e930259a5efc84c80becdbdb17d1e769b735b6e6b4f2f",
+      "size_bytes": 1952360,
+      "note": "",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "completed",
+          "needs_review"
+        ],
+        "error_code": null,
+        "fields": {
+          "invoice_number": "INV-2026-1007",
+          "invoice_date": "2026-09-22",
+          "supplier_name": "Larkspur Logistics BV",
+          "customer_name": "Globex Trading Ltd",
+          "subtotal": "5074.89",
+          "tax": "964.23",
+          "total": "6039.12",
+          "currency": "EUR",
+          "line_item_count": 5
+        },
+        "expected_rules": [],
+        "ocr": true,
+        "source_text": "INVOICE\nInvoice Number: INV-2026-1007\nInvoice Date: 2026-09-22\nFrom: Larkspur Logistics BV\nBill To: Globex Trading Ltd\nDescription | Qty | Unit Price | Amount\nLED panel 60x60 | 3 | 88.29 | 264.87\nIndustrial adhesive 1L | 4 | 245.61 | 982.44\nCable tie pack | 12 | 193.05 | 2316.60\nPallet wrap roll | 10 | 132.37 | 1323.70\nToner cartridge black | 4 | 46.82 | 187.28\nSubtotal: 5074.89 EUR\nTax (19%): 964.23 EUR\nTotal Due: 6039.12 EUR\nPayment terms: 30 days net. Thank you for your business."
+      }
+    },
+    {
+      "file": "scanned_invoice_02.pdf",
+      "category": "scanned_pdf",
+      "synthetic": true,
+      "sha256": "2a499b613423d9fdf3f7b2310a4250c50125dd72f70e422a9fcfd19cd4be2558",
+      "size_bytes": 1951493,
+      "note": "",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "completed",
+          "needs_review"
+        ],
+        "error_code": null,
+        "fields": {
+          "invoice_number": "INV-2026-1008",
+          "invoice_date": "2026-03-03",
+          "supplier_name": "Copperline Industrial AG",
+          "customer_name": "Hooli Services Inc",
+          "subtotal": "7449.47",
+          "tax": "744.95",
+          "total": "8194.42",
+          "currency": "EUR",
+          "line_item_count": 5
+        },
+        "expected_rules": [],
+        "ocr": true,
+        "source_text": "INVOICE\nInvoice Number: INV-2026-1008\nInvoice Date: 2026-03-03\nFrom: Copperline Industrial AG\nBill To: Hooli Services Inc\nDescription | Qty | Unit Price | Amount\nA4 copy paper box | 7 | 126.54 | 885.78\nLED panel 60x60 | 9 | 83.88 | 754.92\nSteel bracket M8 | 11 | 237.66 | 2614.26\nA4 copy paper box | 11 | 177.45 | 1951.95\nCable tie pack | 11 | 112.96 | 1242.56\nSubtotal: 7449.47 EUR\nTax (10%): 744.95 EUR\nTotal Due: 8194.42 EUR\nPayment terms: 30 days net. Thank you for your business."
+      }
+    },
+    {
+      "file": "scanned_invoice_03.pdf",
+      "category": "scanned_pdf",
+      "synthetic": true,
+      "sha256": "830d75f4484639ae6327eb1f27d0725fad400380033ae3238c98fa5aa534a385",
+      "size_bytes": 1940136,
+      "note": "",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "completed",
+          "needs_review"
+        ],
+        "error_code": null,
+        "fields": {
+          "invoice_number": "INV-2026-1009",
+          "invoice_date": "2026-01-05",
+          "supplier_name": "Quarry Peak Tools Inc",
+          "customer_name": "Umbrella Retail BV",
+          "subtotal": "3041.77",
+          "tax": "577.94",
+          "total": "3619.71",
+          "currency": "GBP",
+          "line_item_count": 3
+        },
+        "expected_rules": [],
+        "ocr": true,
+        "source_text": "INVOICE\nInvoice Number: INV-2026-1009\nInvoice Date: 2026-01-05\nFrom: Quarry Peak Tools Inc\nBill To: Umbrella Retail BV\nDescription | Qty | Unit Price | Amount\nA4 copy paper box | 11 | 99.29 | 1092.19\nSafety gloves pair | 3 | 124.02 | 372.06\nIndustrial adhesive 1L | 9 | 175.28 | 1577.52\nSubtotal: 3041.77 GBP\nTax (19%): 577.94 GBP\nTotal Due: 3619.71 GBP\nPayment terms: 30 days net. Thank you for your business."
+      }
+    },
+    {
+      "file": "scanned_invoice_04.pdf",
+      "category": "scanned_pdf",
+      "synthetic": true,
+      "sha256": "5ca00736f15f96c637cf2f27c35d3009342b847877ff917d2f49973b228e4687",
+      "size_bytes": 1945550,
+      "note": "",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "completed",
+          "needs_review"
+        ],
+        "error_code": null,
+        "fields": {
+          "invoice_number": "INV-2026-1010",
+          "invoice_date": "2026-09-05",
+          "supplier_name": "Quarry Peak Tools Inc",
+          "customer_name": "Initrode Systems GmbH",
+          "subtotal": "1568.22",
+          "tax": "156.82",
+          "total": "1725.04",
+          "currency": "GBP",
+          "line_item_count": 4
+        },
+        "expected_rules": [],
+        "ocr": true,
+        "source_text": "INVOICE\nInvoice Number: INV-2026-1010\nInvoice Date: 2026-09-05\nFrom: Quarry Peak Tools Inc\nBill To: Initrode Systems GmbH\nDescription | Qty | Unit Price | Amount\nSafety gloves pair | 1 | 80.42 | 80.42\nA4 copy paper box | 2 | 241.33 | 482.66\nLED panel 60x60 | 2 | 176.05 | 352.10\nIndustrial adhesive 1L | 3 | 217.68 | 653.04\nSubtotal: 1568.22 GBP\nTax (10%): 156.82 GBP\nTotal Due: 1725.04 GBP\nPayment terms: 30 days net. Thank you for your business."
+      }
+    },
+    {
+      "file": "image_invoice_01.png",
+      "category": "image_png",
+      "synthetic": true,
+      "sha256": "7ed52b022ce707e795f6acefac590dc12655d53c62cb8541dd43872bd6ca140a",
+      "size_bytes": 2393218,
+      "note": "",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "completed",
+          "needs_review"
+        ],
+        "error_code": null,
+        "fields": {
+          "invoice_number": "INV-2026-1011",
+          "invoice_date": "2026-01-15",
+          "supplier_name": "Quarry Peak Tools Inc",
+          "customer_name": "Vandelay Imports Ltd",
+          "subtotal": "4117.69",
+          "tax": "823.54",
+          "total": "4941.23",
+          "currency": "EUR",
+          "line_item_count": 4
+        },
+        "expected_rules": [],
+        "ocr": true,
+        "source_text": "INVOICE\nInvoice Number: INV-2026-1011\nInvoice Date: 2026-01-15\nFrom: Quarry Peak Tools Inc\nBill To: Vandelay Imports Ltd\nDescription | Qty | Unit Price | Amount\nPallet wrap roll | 11 | 214.45 | 2358.95\nToner cartridge black | 8 | 171.09 | 1368.72\nLED panel 60x60 | 2 | 82.73 | 165.46\nSafety gloves pair | 2 | 112.28 | 224.56\nSubtotal: 4117.69 EUR\nTax (20%): 823.54 EUR\nTotal Due: 4941.23 EUR\nPayment terms: 30 days net. Thank you for your business."
+      }
+    },
+    {
+      "file": "image_invoice_02.jpg",
+      "category": "image_jpg",
+      "synthetic": true,
+      "sha256": "9314261ac71934da7f3d380eda1ae79f263c79088e9b7cc9593b89d58cdae445",
+      "size_bytes": 1577174,
+      "note": "",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "completed",
+          "needs_review"
+        ],
+        "error_code": null,
+        "fields": {
+          "invoice_number": "INV-2026-1012",
+          "invoice_date": "2026-04-24",
+          "supplier_name": "Quarry Peak Tools Inc",
+          "customer_name": "Initrode Systems GmbH",
+          "subtotal": "2591.25",
+          "tax": "259.13",
+          "total": "2850.38",
+          "currency": "USD",
+          "line_item_count": 3
+        },
+        "expected_rules": [],
+        "ocr": true,
+        "source_text": "INVOICE\nInvoice Number: INV-2026-1012\nInvoice Date: 2026-04-24\nFrom: Quarry Peak Tools Inc\nBill To: Initrode Systems GmbH\nDescription | Qty | Unit Price | Amount\nA4 copy paper box | 1 | 109.77 | 109.77\nA4 copy paper box | 9 | 79.48 | 715.32\nCable tie pack | 11 | 160.56 | 1766.16\nSubtotal: 2591.25 USD\nTax (10%): 259.13 USD\nTotal Due: 2850.38 USD\nPayment terms: 30 days net. Thank you for your business."
+      }
+    },
+    {
+      "file": "spreadsheet_invoice_01.xlsx",
+      "category": "xlsx",
+      "synthetic": true,
+      "sha256": "5fab63007899c6585bbc1675feff9ee45bd04e14dda93b5590ba768a01ca2ec9",
+      "size_bytes": 5273,
+      "note": "",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "completed",
+          "needs_review"
+        ],
+        "error_code": null,
+        "fields": {
+          "invoice_number": "INV-2026-1013",
+          "invoice_date": "2026-06-27",
+          "supplier_name": "Northwind Components GmbH",
+          "customer_name": "Initrode Systems GmbH",
+          "subtotal": "5336.71",
+          "tax": "1067.34",
+          "total": "6404.05",
+          "currency": "EUR",
+          "line_item_count": 5
+        },
+        "expected_rules": [],
+        "ocr": false,
+        "source_text": "INVOICE\nInvoice Number: INV-2026-1013\nInvoice Date: 2026-06-27\nFrom: Northwind Components GmbH\nBill To: Initrode Systems GmbH\nDescription | Qty | Unit Price | Amount\nSafety gloves pair | 2 | 33.26 | 66.52\nPallet wrap roll | 6 | 140.29 | 841.74\nPallet wrap roll | 8 | 240.40 | 1923.20\nSteel bracket M8 | 11 | 215.62 | 2371.82\nA4 copy paper box | 1 | 133.43 | 133.43\nSubtotal: 5336.71 EUR\nTax (20%): 1067.34 EUR\nTotal Due: 6404.05 EUR\nPayment terms: 30 days net. Thank you for your business."
+      }
+    },
+    {
+      "file": "spreadsheet_invoice_02.csv",
+      "category": "csv",
+      "synthetic": true,
+      "sha256": "9316521e6e93cfeff6a4e2fa02c842555b4670b7dec025cedf48af2265c7bc9d",
+      "size_bytes": 465,
+      "note": "",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "completed",
+          "needs_review"
+        ],
+        "error_code": null,
+        "fields": {
+          "invoice_number": "INV-2026-1014",
+          "invoice_date": "2026-05-06",
+          "supplier_name": "Bluefin Office Supplies Ltd",
+          "customer_name": "Hooli Services Inc",
+          "subtotal": "3264.81",
+          "tax": "326.48",
+          "total": "3591.29",
+          "currency": "GBP",
+          "line_item_count": 5
+        },
+        "expected_rules": [],
+        "ocr": false,
+        "source_text": "INVOICE\nInvoice Number: INV-2026-1014\nInvoice Date: 2026-05-06\nFrom: Bluefin Office Supplies Ltd\nBill To: Hooli Services Inc\nDescription | Qty | Unit Price | Amount\nIndustrial adhesive 1L | 7 | 61.62 | 431.34\nCable tie pack | 8 | 83.35 | 666.80\nA4 copy paper box | 8 | 181.83 | 1454.64\nA4 copy paper box | 1 | 215.19 | 215.19\nSteel bracket M8 | 2 | 248.42 | 496.84\nSubtotal: 3264.81 GBP\nTax (10%): 326.48 GBP\nTotal Due: 3591.29 GBP\nPayment terms: 30 days net. Thank you for your business."
+      }
+    },
+    {
+      "file": "missing_fields_invoice.pdf",
+      "category": "digital_pdf_missing_fields",
+      "synthetic": true,
+      "sha256": "1b1252b67da2adae4f35070762d1263598ea8880adcd1860f5a4cabd45b81eb6",
+      "size_bytes": 2789,
+      "note": "invoice_date and customer_name intentionally absent",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "needs_review"
+        ],
+        "error_code": null,
+        "fields": {
+          "invoice_number": "INV-2026-1015",
+          "invoice_date": null,
+          "supplier_name": "Maple Ridge Printing Co",
+          "customer_name": null,
+          "subtotal": "944.63",
+          "tax": "94.46",
+          "total": "1039.09",
+          "currency": "USD",
+          "line_item_count": 3
+        },
+        "expected_rules": [
+          "MISSING_REQUIRED_FIELD"
+        ],
+        "ocr": false,
+        "source_text": "INVOICE\nInvoice Number: INV-2026-1015\nFrom: Maple Ridge Printing Co\nDescription | Qty | Unit Price | Amount\nPallet wrap roll | 1 | 55.44 | 55.44\nPallet wrap roll | 1 | 129.43 | 129.43\nCable tie pack | 8 | 94.97 | 759.76\nSubtotal: 944.63 USD\nTax (10%): 94.46 USD\nTotal Due: 1039.09 USD\nPayment terms: 30 days net. Thank you for your business."
+      }
+    },
+    {
+      "file": "inconsistent_totals_invoice.pdf",
+      "category": "digital_pdf_inconsistent",
+      "synthetic": true,
+      "sha256": "55d2ec80b0e877277e52989fb07073fd802684d49bb77fe18740b75f6fd7bc72",
+      "size_bytes": 3205,
+      "note": "printed total = subtotal + tax + 25.00",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "needs_review"
+        ],
+        "error_code": null,
+        "fields": {
+          "invoice_number": "INV-2026-1016",
+          "invoice_date": "2026-02-03",
+          "supplier_name": "Northwind Components GmbH",
+          "customer_name": "Vandelay Imports Ltd",
+          "subtotal": "4041.07",
+          "tax": "808.21",
+          "total": "4874.28",
+          "currency": "GBP",
+          "line_item_count": 3
+        },
+        "expected_rules": [
+          "TOTAL_MISMATCH"
+        ],
+        "ocr": false,
+        "source_text": "INVOICE\nInvoice Number: INV-2026-1016\nInvoice Date: 2026-02-03\nFrom: Northwind Components GmbH\nBill To: Vandelay Imports Ltd\nDescription | Qty | Unit Price | Amount\nSafety gloves pair | 5 | 72.83 | 364.15\nSteel bracket M8 | 10 | 242.58 | 2425.80\nSteel bracket M8 | 12 | 104.26 | 1251.12\nSubtotal: 4041.07 GBP\nTax (20%): 808.21 GBP\nTotal Due: 4874.28 GBP\nPayment terms: 30 days net. Thank you for your business."
+      }
+    },
+    {
+      "file": "duplicate_invoice_a.pdf",
+      "category": "digital_pdf_duplicate",
+      "synthetic": true,
+      "sha256": "30608a5c485a2dec9ffe48fece2d8bd2bd091b621a1f6723f8b9e56c6eee50b7",
+      "size_bytes": 2999,
+      "note": "",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "completed",
+          "needs_review"
+        ],
+        "error_code": null,
+        "fields": {
+          "invoice_number": "INV-2026-1017",
+          "invoice_date": "2026-07-30",
+          "supplier_name": "Northwind Components GmbH",
+          "customer_name": "Vandelay Imports Ltd",
+          "subtotal": "936.12",
+          "tax": "177.86",
+          "total": "1113.98",
+          "currency": "EUR",
+          "line_item_count": 2
+        },
+        "expected_rules": [],
+        "ocr": false,
+        "source_text": "INVOICE\nInvoice Number: INV-2026-1017\nInvoice Date: 2026-07-30\nFrom: Northwind Components GmbH\nBill To: Vandelay Imports Ltd\nDescription | Qty | Unit Price | Amount\nA4 copy paper box | 3 | 23.95 | 71.85\nA4 copy paper box | 11 | 78.57 | 864.27\nSubtotal: 936.12 EUR\nTax (19%): 177.86 EUR\nTotal Due: 1113.98 EUR\nPayment terms: 30 days net. Thank you for your business."
+      }
+    },
+    {
+      "file": "duplicate_invoice_b.pdf",
+      "category": "digital_pdf_duplicate",
+      "synthetic": true,
+      "sha256": "0ff4fa24f7bb24e84ba2be3872e6998248adb35ddfb266a4df8b83521be4767c",
+      "size_bytes": 3199,
+      "note": "same invoice number/supplier as duplicate_invoice_a.pdf",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "needs_review"
+        ],
+        "error_code": null,
+        "fields": {
+          "invoice_number": "INV-2026-1017",
+          "invoice_date": "2026-07-30",
+          "supplier_name": "Northwind Components GmbH",
+          "customer_name": "Vandelay Imports Ltd",
+          "subtotal": "936.12",
+          "tax": "177.86",
+          "total": "1113.98",
+          "currency": "EUR",
+          "line_item_count": 2
+        },
+        "expected_rules": [
+          "DUPLICATE_INVOICE"
+        ],
+        "ocr": false,
+        "source_text": "INVOICE\nInvoice Number: INV-2026-1017\nInvoice Date: 2026-07-30\nFrom: Northwind Components GmbH\nBill To: Vandelay Imports Ltd\nDescription | Qty | Unit Price | Amount\nA4 copy paper box | 3 | 23.95 | 71.85\nA4 copy paper box | 11 | 78.57 | 864.27\nSubtotal: 936.12 EUR\nTax (19%): 177.86 EUR\nTotal Due: 1113.98 EUR\nPayment terms: 30 days net. Thank you for your business."
+      }
+    },
+    {
+      "file": "corrupted.pdf",
+      "category": "corrupted_pdf",
+      "synthetic": true,
+      "sha256": "c8f437be14a98ffb1ac2503b72729012e5ee2de9003cce6c4ecc7d0288d3260c",
+      "size_bytes": 527,
+      "note": "PDF magic header followed by corrupted binary payload",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "failed"
+        ],
+        "error_code": "corrupted_file|empty_document",
+        "fields": null,
+        "expected_rules": [],
+        "ocr": false,
+        "source_text": null
+      }
+    },
+    {
+      "file": "password_protected.pdf",
+      "category": "encrypted_pdf",
+      "synthetic": true,
+      "sha256": "ed7cc6282fdd2aa21e5ed76684b4d3721a208bd07a49e55e6fddc6aad46f8449",
+      "size_bytes": 1425,
+      "note": "",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "failed"
+        ],
+        "error_code": "password_protected_pdf",
+        "fields": null,
+        "expected_rules": [],
+        "ocr": false,
+        "source_text": null
+      }
+    },
+    {
+      "file": "empty.pdf",
+      "category": "empty_file",
+      "synthetic": true,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size_bytes": 0,
+      "note": "",
+      "expect": {
+        "upload_status": 400,
+        "final_status": [],
+        "error_code": "empty_file",
+        "fields": null,
+        "expected_rules": [],
+        "ocr": false,
+        "source_text": null
+      }
+    },
+    {
+      "file": "not_really_a.pdf",
+      "category": "disguised_executable",
+      "synthetic": true,
+      "sha256": "28e2143a896316d17d25fb38a0ffa014bf47d38e28af1ac2a4b1149b5bbb9dac",
+      "size_bytes": 208,
+      "note": "Windows executable header with a .pdf extension",
+      "expect": {
+        "upload_status": 415,
+        "final_status": [],
+        "error_code": "unsupported_file_type",
+        "fields": null,
+        "expected_rules": [],
+        "ocr": false,
+        "source_text": null
+      }
+    },
+    {
+      "file": "large_1000_pages.pdf",
+      "category": "large_pdf",
+      "synthetic": true,
+      "sha256": "22a3067cdbc09b713c47789289178e6097513a5e00a6bd90232923fb67a738cf",
+      "size_bytes": 449020,
+      "note": "invoice on page 1 + 999 boilerplate pages",
+      "expect": {
+        "upload_status": 202,
+        "final_status": [
+          "completed",
+          "needs_review"
+        ],
+        "error_code": null,
+        "fields": {
+          "invoice_number": "INV-2026-1018",
+          "invoice_date": "2026-07-18",
+          "supplier_name": "Copperline Industrial AG",
+          "customer_name": "Initrode Systems GmbH",
+          "subtotal": "2684.01",
+          "tax": "187.88",
+          "total": "2871.89",
+          "currency": "GBP",
+          "line_item_count": 5
+        },
+        "expected_rules": [],
+        "ocr": false,
+        "source_text": "INVOICE\nInvoice Number: INV-2026-1018\nInvoice Date: 2026-07-18\nFrom: Copperline Industrial AG\nBill To: Initrode Systems GmbH\nDescription | Qty | Unit Price | Amount\nIndustrial adhesive 1L | 8 | 43.32 | 346.56\nSteel bracket M8 | 7 | 195.45 | 1368.15\nSteel bracket M8 | 2 | 212.11 | 424.22\nPallet wrap roll | 3 | 152.78 | 458.34\nIndustrial adhesive 1L | 1 | 86.74 | 86.74\nSubtotal: 2684.01 GBP\nTax (7%): 187.88 GBP\nTotal Due: 2871.89 GBP\nPayment terms: 30 days net. Thank you for your business."
+      }
+    }
+  ]
+}

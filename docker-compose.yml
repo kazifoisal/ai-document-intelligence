@@ -1,0 +1,257 @@
+name: docintel
+
+x-backend-env: &backend-env
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER:-docintel}:${POSTGRES_PASSWORD:-docintel_dev_password}@postgres:5432/${POSTGRES_DB:-docintel}"
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_URL: "redis://redis:6379/${REDIS_DB:-0}"
+  CELERY_BROKER_URL: "redis://redis:6379/0"
+  CELERY_RESULT_BACKEND: "redis://redis:6379/1"
+  UPLOAD_DIR: "/data/uploads"
+  EMBEDDING_CACHE_DIR: "/models"
+  HF_HOME: "/models"
+
+x-backend-build: &backend-build
+  context: ./backend
+  dockerfile: Dockerfile
+  args:
+    EMBEDDING_MODEL_NAME: ${EMBEDDING_MODEL_NAME:-sentence-transformers/all-MiniLM-L6-v2}
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-docintel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-docintel_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-docintel}
+      POSTGRES_TEST_DB: ${POSTGRES_TEST_DB:-docintel_test}
+    ports:
+      - "${POSTGRES_HOST_BIND:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/01-extensions.sql:/docker-entrypoint-initdb.d/01-extensions.sql:ro
+      - ./infra/postgres/02-create-test-db.sh:/docker-entrypoint-initdb.d/02-create-test-db.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-docintel} -d $${POSTGRES_DB:-docintel}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - docintel_net
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_HOST_BIND:-127.0.0.1}:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - docintel_net
+
+  # One-shot schema migration; builds docintel-backend:local once for migrate/api/worker.
+  migrate:
+    image: docintel-backend:local
+    build: *backend-build
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *backend-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - docintel_net
+
+  api:
+    image: docintel-backend:local
+    pull_policy: never
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *backend-env
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - uploads_data:/data/uploads
+      - model_cache:/models
+      - ./scripts:/scripts:ro
+      - ./samples:/samples:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - docintel_net
+
+  worker:
+    image: docintel-backend:local
+    pull_policy: never
+    restart: unless-stopped
+    command:
+      [
+        "sh",
+        "-c",
+        "celery -A app.worker.celery_app worker --loglevel=$${LOG_LEVEL:-info} --concurrency=$${CELERY_WORKER_CONCURRENCY:-2}",
+      ]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *backend-env
+    volumes:
+      - uploads_data:/data/uploads
+      - model_cache:/models
+      - ./scripts:/scripts:ro
+      - ./samples:/samples:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.worker.celery_app inspect ping -d celery@$$HOSTNAME --timeout 5"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+    networks:
+      - docintel_net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
+        VITE_HEALTH_POLL_INTERVAL_MS: ${VITE_HEALTH_POLL_INTERVAL_MS:-15000}
+        VITE_DOCUMENTS_POLL_INTERVAL_MS: ${VITE_DOCUMENTS_POLL_INTERVAL_MS:-3000}
+        VITE_DOCUMENTS_PAGE_SIZE: ${VITE_DOCUMENTS_PAGE_SIZE:-20}
+        VITE_PAGES_PAGE_SIZE: ${VITE_PAGES_PAGE_SIZE:-5}
+        VITE_SEARCH_DEFAULT_TOP_K: ${VITE_SEARCH_DEFAULT_TOP_K:-10}
+    restart: unless-stopped
+    environment:
+      NGINX_CLIENT_MAX_BODY_SIZE: ${NGINX_CLIENT_MAX_BODY_SIZE:-101m}
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - docintel_net
+
+  # ---------------------------------------------------------------------------
+  # Developer Inspection Tools (enabled with: make dev-up / --profile dev)
+  # ---------------------------------------------------------------------------
+  adminer:
+    image: adminer:4.8.1
+    profiles: ["dev"]
+    restart: unless-stopped
+    ports:
+      - "${ADMINER_PORT:-8080}:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+      ADMINER_POSTGRES_LABEL: "DocIntel PostgreSQL (postgres:5432)"
+    volumes:
+      - ./infra/adminer/login-servers.php:/var/www/html/plugins-enabled/login-servers.php:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php -r \"exit(@file_get_contents('http://127.0.0.1:8080/') === false ? 1 : 0);\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - docintel_net
+
+  flower:
+    image: mher/flower:2.0
+    profiles: ["dev"]
+    restart: unless-stopped
+    ports:
+      - "${FLOWER_PORT:-5555}:5555"
+    environment:
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      FLOWER_PORT: "5555"
+      FLOWER_UNAUTHENTICATED_API: "${FLOWER_UNAUTHENTICATED_API:-true}"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5555/healthcheck', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - docintel_net
+
+  redisinsight:
+    image: redis/redisinsight:latest
+    profiles: ["dev"]
+    restart: unless-stopped
+    ports:
+      - "${REDISINSIGHT_PORT:-5540}:5540"
+    environment:
+      RI_REDIS_HOST: redis
+      RI_REDIS_PORT: "6379"
+      RI_REDIS_ALIAS: "DocIntel Redis"
+    volumes:
+      - redisinsight_data:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:5540/api/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - docintel_net
+
+volumes:
+  postgres_data:
+  redis_data:
+  uploads_data:
+  model_cache:
+  redisinsight_data:
+
+networks:
+  docintel_net:
+    driver: bridge
