@@ -1,0 +1,98 @@
+# Render Blueprint for AI-Powered Document Intelligence System (Backend Stack)
+# Mirrors docker-compose.yml: api + worker + redis + PostgreSQL (with pgvector).
+# Note: Use Neon PostgreSQL 16 (with pgvector enabled) or a Render Postgres instance
+# that has the pgvector extension installed via DATABASE_URL.
+
+services:
+  - type: web
+    name: docintel-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    preDeployCommand: alembic upgrade head
+    disk:
+      name: docintel-uploads
+      mountPath: /data/uploads
+      sizeGB: 5
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: TASK_EXECUTION_MODE
+        value: celery
+      - key: RATE_LIMIT_BACKEND
+        value: redis
+      - key: UPLOAD_DIR
+        value: /data/uploads
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: docintel-redis
+          property: connectionString
+      - key: CELERY_BROKER_URL
+        fromService:
+          type: keyvalue
+          name: docintel-redis
+          property: connectionString
+      - key: CELERY_RESULT_BACKEND
+        fromService:
+          type: keyvalue
+          name: docintel-redis
+          property: connectionString
+      - key: DATABASE_URL
+        sync: false # Set to postgresql+psycopg://<user>:<pass>@<host>/<db>?sslmode=require (pgvector enabled)
+      - key: CORS_ORIGINS
+        value: https://ai-document-intelligence-eight.vercel.app,http://localhost:5173
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_USE_VERTEXAI
+        value: "false"
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: AUTH_BOOTSTRAP_ADMIN_USERNAME
+        value: admin
+      - key: AUTH_BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
+
+  - type: worker
+    name: docintel-worker
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: celery -A app.worker.celery_app worker --loglevel=info --concurrency=2
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: TASK_EXECUTION_MODE
+        value: celery
+      - key: UPLOAD_DIR
+        value: /data/uploads
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: docintel-redis
+          property: connectionString
+      - key: CELERY_BROKER_URL
+        fromService:
+          type: keyvalue
+          name: docintel-redis
+          property: connectionString
+      - key: CELERY_RESULT_BACKEND
+        fromService:
+          type: keyvalue
+          name: docintel-redis
+          property: connectionString
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_USE_VERTEXAI
+        value: "false"
+
+  - type: keyvalue
+    name: docintel-redis
+    ipAllowList: []
