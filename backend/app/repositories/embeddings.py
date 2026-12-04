@@ -199,15 +199,19 @@ def semantic_search(
     expected_dimension: int,
     document_id: uuid.UUID | None = None,
     filters: SearchFilters | None = None,
+    min_score: float = 0.0,
 ) -> list[SearchHit]:
     """Nearest chunks by cosine distance (served by the HNSW index).
 
     ``hnsw.ef_search`` is set transaction-locally via parameterized ``set_config``.
+    When ``min_score > 0.0``, chunks with cosine similarity below ``min_score`` are excluded.
     """
     _check_top_k(top_k, max_top_k)
     _check_dimension(query_vector, expected_dimension)
     if ef_search < 1:
         raise InvalidArgumentError("ef_search must be >= 1")
+    if not 0.0 <= min_score <= 1.0:
+        raise InvalidArgumentError("min_score must be between 0.0 and 1.0")
 
     session.execute(select(func.set_config("hnsw.ef_search", str(ef_search), True)))
     distance = Embedding.embedding.cosine_distance(list(query_vector))
@@ -219,6 +223,8 @@ def semantic_search(
         distance.label("d"),
     )
     stmt = _apply_search_filters(stmt, document_id, filters)
+    if min_score > 0.0:
+        stmt = stmt.where(distance <= (1.0 - min_score))
     stmt = stmt.order_by(distance).limit(top_k)
     return [
         SearchHit(r.document_id, r.chunk_index, r.page_number, r.chunk_text, 1.0 - float(r.d))

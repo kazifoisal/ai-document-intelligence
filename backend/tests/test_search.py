@@ -213,8 +213,14 @@ class TestSearchOrchestrationAndSqlFilters:
             expected_dimension: int,
             document_id: uuid.UUID | None = None,
             filters: SearchFilters | None = None,
+            min_score: float = 0.0,
         ) -> list[SearchHit]:
-            calls["sem"] = {"top_k": top_k, "max_top_k": max_top_k, "filters": filters}
+            calls["sem"] = {
+                "top_k": top_k,
+                "max_top_k": max_top_k,
+                "filters": filters,
+                "min_score": min_score,
+            }
             return [
                 SearchHit(doc1, 0, 1, "Grid kWh supply statement", 0.88),
                 SearchHit(doc2, 0, 1, "Coffee beans", 0.41),
@@ -267,6 +273,7 @@ class TestSearchOrchestrationAndSqlFilters:
         )
         assert calls["sem"]["top_k"] == 3 * settings.search_candidate_multiplier
         assert calls["kw"]["top_k"] == 3 * settings.search_candidate_multiplier
+        assert calls["sem"]["min_score"] == settings.search_min_semantic_score
         assert calls["sem"]["filters"] is filters
         assert calls["kw"]["filters"] is filters
         assert hybrid[0].document_id == doc1

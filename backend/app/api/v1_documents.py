@@ -7,6 +7,7 @@ import json
 import time
 import uuid
 from collections.abc import AsyncIterator
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -109,12 +110,8 @@ def _enqueue(document_id: uuid.UUID) -> str:
     return str(getattr(result, "id", "") or document_id)
 
 
-def _dispatch_document(
-    document_id: uuid.UUID, request: Request, db: Session, settings: Settings
-) -> str:
-    """Queue via Celery by default or execute inline in single-process serverless mode."""
-    if settings.task_execution_mode != "inline":
-        return _enqueue(document_id)
+def _run_inline_document(document_id: uuid.UUID, request: Request, settings: Settings) -> str:
+    """Run the full pipeline inline using its own thread-safe DB sessions."""
     pipeline = DocumentPipeline(
         PipelineDeps(
             settings=settings,
@@ -126,8 +123,18 @@ def _dispatch_document(
         )
     )
     pipeline.run(document_id, enqueue_embeddings=None)
-    db.expire_all()
     return f"inline-{uuid.uuid4().hex[:12]}"
+
+
+def _dispatch_document(
+    document_id: uuid.UUID, request: Request, db: Session, settings: Settings
+) -> str:
+    """Queue via Celery by default or execute inline in single-process serverless mode."""
+    if settings.task_execution_mode != "inline":
+        return _enqueue(document_id)
+    job_id = _run_inline_document(document_id, request, settings)
+    db.expire_all()
+    return job_id
 
 
 def _compute_stage_progress(
@@ -267,33 +274,58 @@ def upload_documents_v1(
 
     db.commit()
 
-    for document, duplicates in pending:
-        try:
-            job_id = _dispatch_document(document.id, request, db, settings)
-        except (RedisError, OSError) as exc:
-            doc_repo.update_document_status(
-                db,
-                document.id,
-                DocumentStatus.FAILED,
-                error_message=(
-                    f"{ErrorCode.QUEUE_UNAVAILABLE.value}: could not enqueue processing task"
-                ),
+    if settings.task_execution_mode == "inline" and len(pending) > 1:
+        max_workers = min(4, len(pending))
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            futures = [
+                (
+                    document,
+                    duplicates,
+                    pool.submit(_run_inline_document, document.id, request, settings),
+                )
+                for document, duplicates in pending
+            ]
+            job_results = [
+                (document, duplicates, fut.result()) for document, duplicates, fut in futures
+            ]
+        db.expire_all()
+        for document, duplicates, job_id in job_results:
+            refreshed = _get_document(db, document.id)
+            jobs.append(
+                UploadedJobItem(
+                    job_id=job_id,
+                    document=DocumentResponse.model_validate(refreshed),
+                    duplicate_of=duplicates,
+                )
             )
-            db.commit()
-            raise error(
-                status.HTTP_503_SERVICE_UNAVAILABLE,
-                ErrorCode.QUEUE_UNAVAILABLE.value,
-                "document stored but processing queue is unavailable; retry via /reprocess",
-                details={"document_id": str(document.id)},
-            ) from exc
-        refreshed = _get_document(db, document.id)
-        jobs.append(
-            UploadedJobItem(
-                job_id=job_id,
-                document=DocumentResponse.model_validate(refreshed),
-                duplicate_of=duplicates,
+    else:
+        for document, duplicates in pending:
+            try:
+                job_id = _dispatch_document(document.id, request, db, settings)
+            except (RedisError, OSError) as exc:
+                doc_repo.update_document_status(
+                    db,
+                    document.id,
+                    DocumentStatus.FAILED,
+                    error_message=(
+                        f"{ErrorCode.QUEUE_UNAVAILABLE.value}: could not enqueue processing task"
+                    ),
+                )
+                db.commit()
+                raise error(
+                    status.HTTP_503_SERVICE_UNAVAILABLE,
+                    ErrorCode.QUEUE_UNAVAILABLE.value,
+                    "document stored but processing queue is unavailable; retry via /reprocess",
+                    details={"document_id": str(document.id)},
+                ) from exc
+            refreshed = _get_document(db, document.id)
+            jobs.append(
+                UploadedJobItem(
+                    job_id=job_id,
+                    document=DocumentResponse.model_validate(refreshed),
+                    duplicate_of=duplicates,
+                )
             )
-        )
 
     if len(jobs) == 1:
         response.headers["Location"] = f"/api/v1/documents/{jobs[0].document.id}"

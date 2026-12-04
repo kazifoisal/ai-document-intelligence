@@ -95,3 +95,26 @@ def test_embedder_single_query_lru_cache() -> None:
     assert v3 != v1
     assert v4 != v1
     assert calls == 4
+
+
+def test_search_min_semantic_score_validation() -> None:
+    from app.repositories.embeddings import semantic_search
+    from app.repositories.errors import InvalidArgumentError
+
+    settings = Settings(_env_file=None, search_min_semantic_score=0.35)  # type: ignore[call-arg]
+    assert settings.search_min_semantic_score == 0.35
+
+    try:
+        semantic_search(
+            None,  # type: ignore[arg-type]
+            [0.0] * 384,
+            top_k=5,
+            max_top_k=10,
+            ef_search=40,
+            expected_dimension=384,
+            min_score=1.5,
+        )
+    except InvalidArgumentError as exc:
+        assert "min_score" in str(exc)
+    else:
+        raise AssertionError("expected InvalidArgumentError for min_score > 1.0")

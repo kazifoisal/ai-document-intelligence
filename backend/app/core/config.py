@@ -194,6 +194,7 @@ class Settings(BaseSettings):
     search_max_top_k: int = Field(default=50, ge=1, le=500)
     search_semantic_weight: float = Field(default=0.7, ge=0.0, le=1.0)
     search_keyword_weight: float = Field(default=0.3, ge=0.0, le=1.0)
+    search_min_semantic_score: float = Field(default=0.32, ge=0.0, le=1.0)
     search_rrf_k: int = Field(default=60, ge=1, le=1000)
     search_candidate_multiplier: int = Field(default=4, ge=1, le=50)
     search_max_query_length: int = Field(default=500, ge=1, le=10000)

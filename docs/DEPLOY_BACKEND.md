@@ -71,3 +71,14 @@ Create a new Railway project (`https://railway.app/new`) and add 4 services:
 | `JWT_SECRET_KEY` | `<random-32+-char-secret>` |
 | `AUTH_BOOTSTRAP_ADMIN_USERNAME` | `admin` |
 | `AUTH_BOOTSTRAP_ADMIN_PASSWORD` | `<strong-admin-password>` |
+
+---
+
+## Free-Tier Limits & Production Recommendations
+
+| Platform | Free-Tier Constraints | Impact on This System | Recommendation |
+| --- | --- | --- | --- |
+| **Vercel Hobby (current)** | 4.5 MB max request body; 300s max Fluid Compute duration; ephemeral container disk; no background Celery worker | Uploads > 4.5 MB fail with HTTP 413; very large PDFs (e.g. 1,000 pages) or synchronous batches can hit function timeouts; raw previews rely on Postgres `document_files` table (`MAX_DB_FILE_STORE_BYTES=10 MB`) | Co-locate Neon DB in `aws-us-east-1` (`iad1`) and set `EMBEDDING_PRELOAD_ON_STARTUP=true` for low-volume demos; move backend to Render/Railway for heavy batches or >4.5 MB files |
+| **Render Free** | Web services spin down after 15 min idle (30–60s cold start); 512 MB RAM; **no persistent disk**; **no free background workers** | `sentence-transformers/all-MiniLM-L6-v2` + PyTorch CPU exceeds 512 MB RAM (OOM crash); Celery worker requires a paid plan | Minimum **Render Starter (\$7/mo API + \$7/mo Worker + \$10/mo Redis)** or **Standard (2 GB RAM)** + Neon Postgres + S3/R2 for uploads |
+| **Railway Trial / Hobby** | Trial expires / limited free credit; Hobby is \$5/mo usage-based with persistent volumes and 8 GB RAM per service | Runs `api` + `worker` + `redis` + `pgvector` comfortably with zero cold-start sleep | **Recommended** for full split Docker (`docker-compose.yml`) architecture with durable Celery queues and large PDFs |
+| **Neon Free** | 0.5 GB storage; computes auto-suspend after 5 min idle (~500ms–1s wake) | Works well with `pgvector`; region mismatch (`ap-southeast-1` DB + `iad1` API) adds ~1,000 ms RTT per query | Always provision Neon in the **same AWS region** as your API (`aws-us-east-1` for Vercel `iad1`) |

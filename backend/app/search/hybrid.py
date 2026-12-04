@@ -167,6 +167,7 @@ def search(
             expected_dimension=settings.embedding_dimension,
             document_id=document_id,
             filters=filters,
+            min_score=settings.search_min_semantic_score,
         )
     if mode in (SearchMode.KEYWORD, SearchMode.HYBRID):
         keyword = emb_repo.keyword_search(
