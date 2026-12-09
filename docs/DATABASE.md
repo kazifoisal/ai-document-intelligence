@@ -3,8 +3,13 @@
 PostgreSQL 16 + `pgvector`. The schema is defined by the SQLAlchemy 2 models in
 [`backend/app/db/models/`](../backend/app/db/models/) and created by the Alembic migrations
 [`0001_initial_schema`](../backend/alembic/versions/20261204_0001_initial_schema.py),
-[`0002_users_and_chunk_pages`](../backend/alembic/versions/20261204_0002_users_and_chunk_pages.py), and
-[`0003_security_perf_indexes`](../backend/alembic/versions/20261204_0003_security_perf_indexes.py).
+[`0002_users_and_chunk_pages`](../backend/alembic/versions/20261204_0002_users_and_chunk_pages.py),
+[`0003_security_perf_indexes`](../backend/alembic/versions/20261204_0003_security_perf_indexes.py),
+[`0004_document_files`](../backend/alembic/versions/20261205_0004_document_files.py), and
+[`0005_user_signup_ownership`](../backend/alembic/versions/20261210_0005_user_signup_and_ownership.py).
+Verified against live PostgreSQL 16 (`psql \d+` on Neon `0005_user_signup_ownership (head)`).
+
+![Database ER Diagram](images/database_er.svg)
 An integration test asserts the two never diverge (columns, types, indexes, FKs, and every
 constraint name).
 
@@ -17,6 +22,8 @@ constraint name).
 
 ```mermaid
 erDiagram
+    USERS ||--o{ DOCUMENTS : "owns"
+    DOCUMENTS ||--o| DOCUMENT_FILES : "persists raw bytes"
     DOCUMENTS ||--o{ DOCUMENT_PAGES : "has pages"
     DOCUMENTS ||--o{ EXTRACTIONS : "has versions"
     DOCUMENTS ||--o{ VALIDATION_ISSUES : "has issues"
@@ -26,6 +33,7 @@ erDiagram
 
     DOCUMENTS {
         uuid id PK
+        uuid owner_id FK "indexed, SET NULL"
         varchar original_filename
         text stored_path UK
         varchar mime_type
@@ -240,9 +248,21 @@ Indexes: `ix_embeddings_embedding_hnsw` (`hnsw (embedding vector_cosine_ops) WIT
 |---|---|---|
 | `id` | UUID PK | `gen_random_uuid()` |
 | `username` | VARCHAR(64) UNIQUE | CHECK `^[A-Za-z0-9_.@-]{3,64}$` |
+| `email` | VARCHAR(255) NULL | Case-insensitive partial UNIQUE index `uq_users_email_lower` (`lower(email) WHERE email IS NOT NULL`); CHECK `position('@' in email) > 1` |
+| `full_name` | VARCHAR(120) NULL | Optional display name captured at signup |
+| `role` | VARCHAR(32) | default `'user'`; CHECK `role IN ('admin', 'user')` (`admin` sees all workspace docs; `user` sees only `documents.owner_id = user.id`) |
 | `password_hash` | VARCHAR(255) | bcrypt hash of SHA-256 prehashed password |
 | `is_active` | BOOL | default `true` |
 | `created_at` | TIMESTAMPTZ | |
+
+### `document_files` (Migration `0004_document_files`)
+| Column | Type | Notes |
+|---|---|---|
+| `document_id` | UUID PK, FK | `REFERENCES documents(id) ON DELETE CASCADE` |
+| `content` | BYTEA | Raw uploaded file bytes persisted up to `MAX_DB_FILE_STORE_MB` (default `10 MB`) so previews and reprocessing survive ephemeral container restarts |
+| `created_at` | TIMESTAMPTZ | default `now()` |
+
+> **Schema Verification (`psql \d+`):** Verified on live Neon PostgreSQL 16 (`0005_user_signup_ownership (head)`): 9 relations (`alembic_version`, `users`, `documents`, `document_files`, `document_pages`, `extractions`, `validation_issues`, `processing_history`, `embeddings`) with all indexes (`ix_documents_owner_id`, `uq_users_email_lower`, `ix_embeddings_embedding_hnsw`, `ix_embeddings_text_search`) and triggers (`trg_documents_set_updated_at`) confirmed present.
 
 ---
 

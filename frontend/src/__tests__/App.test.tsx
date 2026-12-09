@@ -140,7 +140,7 @@ describe("App authentication and /api/v1 health shell", () => {
 
     renderApp();
 
-    fireEvent.change(screen.getByLabelText("Username"), {
+    fireEvent.change(screen.getByLabelText(/Username/i), {
       target: { value: "admin" },
     });
     fireEvent.change(screen.getByLabelText("Password"), {

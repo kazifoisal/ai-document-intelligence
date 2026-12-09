@@ -225,17 +225,25 @@ async def api_client(
         store["docs"][doc_id].status = DocumentStatus.COMPLETED
         return DocumentStatus.COMPLETED, {"extraction_version": next_v}
 
-    def fake_find_sha_batch(_db: Any, shas: list[str]) -> dict[str, list[uuid.UUID]]:
+    def fake_find_sha_batch(
+        _db: Any, shas: list[str], *, owner_id: uuid.UUID | None = None
+    ) -> dict[str, list[uuid.UUID]]:
         grouped: dict[str, list[uuid.UUID]] = {}
         for d in store["docs"].values():
-            if d.sha256 in shas:
+            if d.sha256 in shas and (owner_id is None or getattr(d, "owner_id", None) == owner_id):
                 grouped.setdefault(d.sha256, []).append(d.id)
         return grouped
 
-    def fake_bulk_requeue(_db: Any, limit: int) -> list[SimpleNamespace]:
+    def fake_bulk_requeue(
+        _db: Any, limit: int, *, owner_id: uuid.UUID | None = None
+    ) -> list[SimpleNamespace]:
         requeued: list[SimpleNamespace] = []
         for d in store["docs"].values():
-            if d.status is DocumentStatus.FAILED and len(requeued) < limit:
+            if (
+                d.status is DocumentStatus.FAILED
+                and len(requeued) < limit
+                and (owner_id is None or getattr(d, "owner_id", None) == owner_id)
+            ):
                 d.status = DocumentStatus.QUEUED
                 d.error_message = None
                 requeued.append(d)

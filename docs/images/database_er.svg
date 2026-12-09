@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 720" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+  <defs>
+    <marker id="er-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect width="1160" height="720" rx="14" fill="#0f172a"/>
+  <text x="580" y="36" text-anchor="middle" fill="#f8fafc" font-size="20" font-weight="700">PostgreSQL 16 + pgvector — Entity-Relationship Diagram (v0005)</text>
+  <text x="580" y="56" text-anchor="middle" fill="#94a3b8" font-size="12">8 Application Tables · Verified against Alembic 0005_user_signup_ownership &amp; psql \d+</text>
+
+  <!-- USERS -->
+  <rect x="40" y="84" width="260" height="170" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6"/>
+  <rect x="40" y="84" width="260" height="30" rx="8" fill="#0284c7"/>
+  <text x="170" y="104" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">users</text>
+  <text x="52" y="132" fill="#e2e8f0" font-size="11">PK  id : uuid</text>
+  <text x="52" y="150" fill="#cbd5e1" font-size="11">UK  username : varchar(64)</text>
+  <text x="52" y="168" fill="#cbd5e1" font-size="11">UK  email : varchar(255) (lower idx)</text>
+  <text x="52" y="186" fill="#cbd5e1" font-size="11">    full_name : varchar(120)</text>
+  <text x="52" y="204" fill="#cbd5e1" font-size="11">    role : 'admin' | 'user'</text>
+  <text x="52" y="222" fill="#94a3b8" font-size="11">    password_hash, is_active, created_at</text>
+
+  <!-- DOCUMENTS -->
+  <rect x="370" y="84" width="320" height="220" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.8"/>
+  <rect x="370" y="84" width="320" height="30" rx="8" fill="#059669"/>
+  <text x="530" y="104" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">documents</text>
+  <text x="382" y="132" fill="#e2e8f0" font-size="11">PK  id : uuid</text>
+  <text x="382" y="150" fill="#38bdf8" font-size="11">FK  owner_id : uuid -&gt; users.id (SET NULL)</text>
+  <text x="382" y="168" fill="#cbd5e1" font-size="11">    original_filename : varchar(255)</text>
+  <text x="382" y="186" fill="#cbd5e1" font-size="11">UK  stored_path : text</text>
+  <text x="382" y="204" fill="#cbd5e1" font-size="11">IX  sha256 : varchar(64), status : varchar(32)</text>
+  <text x="382" y="222" fill="#cbd5e1" font-size="11">    mime_type, size_bytes, page_count</text>
+  <text x="382" y="240" fill="#cbd5e1" font-size="11">    error_message : text</text>
+  <text x="382" y="258" fill="#94a3b8" font-size="11">IX  created_at, updated_at (trigger)</text>
+
+  <!-- DOCUMENT_FILES -->
+  <rect x="760" y="84" width="360" height="120" rx="8" fill="#1e293b" stroke="#22d3ee" stroke-width="1.5"/>
+  <rect x="760" y="84" width="360" height="30" rx="8" fill="#0891b2"/>
+  <text x="940" y="104" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">document_files (1:1 blob store)</text>
+  <text x="772" y="132" fill="#e2e8f0" font-size="11">PK/FK document_id : uuid -&gt; documents.id (CASCADE)</text>
+  <text x="772" y="152" fill="#cbd5e1" font-size="11">      content : bytea (persistent preview/reprocess)</text>
+  <text x="772" y="172" fill="#94a3b8" font-size="11">      created_at : timestamptz</text>
+
+  <!-- DOCUMENT_PAGES -->
+  <rect x="760" y="224" width="360" height="142" rx="8" fill="#1e293b" stroke="#60a5fa" stroke-width="1.5"/>
+  <rect x="760" y="224" width="360" height="30" rx="8" fill="#2563eb"/>
+  <text x="940" y="244" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">document_pages (1:N)</text>
+  <text x="772" y="272" fill="#e2e8f0" font-size="11">PK  id : uuid · FK document_id (CASCADE)</text>
+  <text x="772" y="290" fill="#cbd5e1" font-size="11">UK  (document_id, page_number)</text>
+  <text x="772" y="308" fill="#cbd5e1" font-size="11">    extracted_text, extraction_method, ocr_confidence</text>
+  <text x="772" y="326" fill="#93c5fd" font-size="11">GIN text_search : tsvector (generated stored)</text>
+
+  <!-- EXTRACTIONS -->
+  <rect x="40" y="360" width="340" height="220" rx="8" fill="#1e293b" stroke="#a78bfa" stroke-width="1.5"/>
+  <rect x="40" y="360" width="340" height="30" rx="8" fill="#7c3aed"/>
+  <text x="210" y="380" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">extractions (versioned 1:N)</text>
+  <text x="52" y="408" fill="#e2e8f0" font-size="11">PK  id : uuid · FK document_id (CASCADE)</text>
+  <text x="52" y="426" fill="#cbd5e1" font-size="11">UK  (document_id, version)</text>
+  <text x="52" y="444" fill="#cbd5e1" font-size="11">IX  invoice_number, invoice_date, supplier_name</text>
+  <text x="52" y="462" fill="#cbd5e1" font-size="11">    customer_name, currency</text>
+  <text x="52" y="480" fill="#cbd5e1" font-size="11">    subtotal, tax, total : NUMERIC(18,4)</text>
+  <text x="52" y="498" fill="#cbd5e1" font-size="11">    line_items, field_confidences : jsonb</text>
+  <text x="52" y="516" fill="#cbd5e1" font-size="11">    raw_llm_prompt, raw_llm_output (redacted)</text>
+  <text x="52" y="534" fill="#94a3b8" font-size="11">    is_manual_correction, corrected_by, created_at</text>
+
+  <!-- VALIDATION_ISSUES -->
+  <rect x="410" y="390" width="320" height="170" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+  <rect x="410" y="390" width="320" height="30" rx="8" fill="#d97706"/>
+  <text x="570" y="410" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">validation_issues (1:N)</text>
+  <text x="422" y="438" fill="#e2e8f0" font-size="11">PK  id : uuid</text>
+  <text x="422" y="456" fill="#cbd5e1" font-size="11">FK  document_id -&gt; documents.id (CASCADE)</text>
+  <text x="422" y="474" fill="#cbd5e1" font-size="11">FK  extraction_id -&gt; extractions.id (CASCADE)</text>
+  <text x="422" y="492" fill="#cbd5e1" font-size="11">IX  rule_code, severity, field, resolved</text>
+  <text x="422" y="510" fill="#94a3b8" font-size="11">    message : text, created_at : timestamptz</text>
+
+  <!-- EMBEDDINGS -->
+  <rect x="760" y="390" width="360" height="150" rx="8" fill="#1e293b" stroke="#f472b6" stroke-width="1.5"/>
+  <rect x="760" y="390" width="360" height="30" rx="8" fill="#db2777"/>
+  <text x="940" y="410" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">embeddings (pgvector HNSW 1:N)</text>
+  <text x="772" y="438" fill="#e2e8f0" font-size="11">PK  id : uuid · FK document_id (CASCADE)</text>
+  <text x="772" y="456" fill="#cbd5e1" font-size="11">UK  (document_id, chunk_index) · page_number</text>
+  <text x="772" y="474" fill="#f9a8d4" font-size="11">HNSW embedding : vector(384) (cosine_ops)</text>
+  <text x="772" y="492" fill="#f9a8d4" font-size="11">GIN chunk_search : tsvector (generated stored)</text>
+  <text x="772" y="510" fill="#94a3b8" font-size="11">    chunk_text, embedding_model, created_at</text>
+
+  <!-- PROCESSING_HISTORY -->
+  <rect x="410" y="584" width="710" height="106" rx="8" fill="#1e293b" stroke="#94a3b8" stroke-width="1.4"/>
+  <rect x="410" y="584" width="710" height="28" rx="8" fill="#475569"/>
+  <text x="765" y="603" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">processing_history (stage audit log, 1:N)</text>
+  <text x="424" y="632" fill="#e2e8f0" font-size="11">PK id : uuid  ·  FK document_id -&gt; documents.id (CASCADE)  ·  IX (document_id, started_at)</text>
+  <text x="424" y="652" fill="#cbd5e1" font-size="11">stage · status · attempt · started_at · finished_at · duration_ms · error (redacted) · details (jsonb)</text>
+
+  <!-- Relationships -->
+  <line x1="300" y1="150" x2="370" y2="150" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#er-arrow)"/>
+  <line x1="690" y1="140" x2="760" y2="140" stroke="#22d3ee" stroke-width="1.6" marker-end="url(#er-arrow)"/>
+  <line x1="690" y1="255" x2="760" y2="275" stroke="#60a5fa" stroke-width="1.6" marker-end="url(#er-arrow)"/>
+  <line x1="440" y1="304" x2="270" y2="360" stroke="#a78bfa" stroke-width="1.6" marker-end="url(#er-arrow)"/>
+  <line x1="530" y1="304" x2="530" y2="390" stroke="#fbbf24" stroke-width="1.6" marker-end="url(#er-arrow)"/>
+  <line x1="380" y1="474" x2="410" y2="474" stroke="#fbbf24" stroke-width="1.6" marker-end="url(#er-arrow)"/>
+  <line x1="650" y1="304" x2="760" y2="420" stroke="#f472b6" stroke-width="1.6" marker-end="url(#er-arrow)"/>
+  <line x1="500" y1="304" x2="460" y2="584" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#er-arrow)"/>
+</svg>

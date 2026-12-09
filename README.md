@@ -1,6 +1,11 @@
 # AI-Powered Document Intelligence System
 
-A production-oriented, full-stack monorepo for ingesting, parsing, extracting, validating, reconciling, indexing, and searching heterogeneous business documents (**digital PDFs**, **scanned PDFs/images**, and **XLSX/XLS/CSV spreadsheets**) with real PostgreSQL persistence, pgvector hybrid search, Celery background workers, live Server-Sent Events (SSE), and zero fabricated data.
+[![CI](https://github.com/kazifoisal/ai-document-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/kazifoisal/ai-document-intelligence/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+A production-oriented, full-stack monorepo for ingesting, parsing, extracting, validating, reconciling, indexing, and searching heterogeneous business documents (**digital PDFs**, **scanned PDFs/images**, and **XLSX/XLS/CSV spreadsheets**) with real PostgreSQL persistence, pgvector hybrid search, Celery background workers, self-service user signup with per-user document isolation, live Server-Sent Events (SSE), and zero fabricated data.
+
+**Live Demo (Vercel + Neon PostgreSQL 16 `pgvector`):** `https://ai-document-intelligence-eight.vercel.app` (supports both **Sign In** and **Sign Up** for isolated personal workspaces)
 
 ---
 
@@ -16,7 +21,11 @@ A production-oriented, full-stack monorepo for ingesting, parsing, extracting, v
 
 ---
 
-## Architecture Diagram
+## Architecture & Database Diagrams
+
+![System Architecture](docs/images/architecture.svg)
+
+![Database ER Diagram](docs/images/database_er.svg)
 
 ```mermaid
 flowchart TD
@@ -288,12 +297,73 @@ Capture PNG screenshots into `docs/screenshots/` once running `make dev-up`:
 
 ## Documentation Index
 
+- [Final Submission Checklist](SUBMISSION_CHECKLIST.md) & [Submission Email Draft](docs/SUBMISSION_EMAIL.md)
+- [Architecture & Design Decisions](docs/ARCHITECTURE.md) ([SVG](docs/images/architecture.svg))
+- [Database Schema & ER Diagram](docs/DATABASE.md) ([SVG](docs/images/database_er.svg))
+- [Processing Pipelines & Thresholds](docs/PIPELINES.md)
+- [Deployment Guide (Vercel + Render / Railway)](docs/DEPLOYMENT.md) & [Deployed QA Report](docs/DEPLOYED_QA_REPORT.md)
+- [Automated Test Results](docs/TEST_RESULTS.md) & [Raw Pytest Output](docs/TEST_RESULTS.txt)
+- [Security Architecture & Audits](docs/SECURITY.md)
+- [Walkthrough Script & Preflight](docs/WALKTHROUGH_SCRIPT.md)
 - [Extraction Prompts & Design Rationale](PROMPTS.md)
 - [Configuration Catalog (`Settings` & `.env`)](docs/CONFIGURATION.md)
-- [Architecture & Design Decisions](docs/ARCHITECTURE.md)
-- [Database Schema & ER Diagram](docs/DATABASE.md)
 - [Developer & Inspection Guide](docs/DEV_GUIDE.md)
 - [API Curl Examples](docs/API_CURL_EXAMPLES.md) & [Postman/Bruno Collection](docs/api-collection.json)
-- [Evaluation Report (`results.json` Generated)](EVALUATION_REPORT.md) & [Evaluation Usage](evaluation/README.md)
+- [Evaluation Report (`results.json` Generated)](evaluation/EVALUATION_REPORT.md) & [Evaluation Usage](evaluation/README.md)
 - [Showcase Sample Corpus Matrix](samples/README.md)
 - [Agent Rules](AGENT_RULES.md) & [AI-Assisted Development Log](AI_USAGE.md)
+
+---
+
+## Repository Structure
+
+```text
+.
+├── .github/workflows/ci.yml      # GitHub Actions CI (ruff, mypy, pytest, frontend build)
+├── .env.example                  # Documented config template (no secrets)
+├── LICENSE                       # MIT License
+├── Makefile                      # One-command dev, test, lint, seed, eval targets
+├── README.md                     # Project overview, setup, benchmarks, architecture
+├── AGENT_RULES.md                # Engineering constitution & honesty contract
+├── AI_USAGE.md                   # Transparent AI-assisted development log
+├── PROMPTS.md                    # Runtime LLM prompt & anti-hallucination rationale
+├── SUBMISSION_CHECKLIST.md       # Complete deliverable verification matrix
+├── docker-compose.yml            # Full local stack (Postgres+pgvector, Redis, API, Worker, UI)
+├── render.yaml                   # Render blueprint for split backend deployment
+├── vercel.json                   # Vercel Services routing (frontend SPA + backend container)
+├── backend/
+│   ├── alembic/versions/         # Migrations 0001..0005 (users, owner_id, document_files, pgvector)
+│   ├── app/
+│   │   ├── api/                  # FastAPI v1 routes (auth/register/token, documents, search, SSE)
+│   │   ├── core/                 # Typed Settings, structured logging, secret redaction
+│   │   ├── db/models/            # SQLAlchemy 2 ORM models (8 tables)
+│   │   ├── extraction/           # GeminiProvider, prompts, hallucination guard, spreadsheet heuristics
+│   │   ├── ingestion/            # Magic-byte detection, filename sanitization, streaming save
+│   │   ├── pipeline/             # Stage runner & processing_history audit recorder
+│   │   ├── pipelines/            # PDF batched, OpenCV/Tesseract OCR, XLSX/XLS/CSV parsers
+│   │   ├── processing/           # Chunking & local MiniLM-L6-v2 embedder
+│   │   ├── repositories/         # Parameterized SQLAlchemy repositories
+│   │   ├── search/               # Weighted RRF hybrid search & XSS-safe snippets
+│   │   ├── security/             # Bcrypt, JWT, rate limiting, admin bootstrap
+│   │   ├── validation/           # Decimal accounting & cross-document reconciliation rules
+│   │   └── worker/               # Celery app, retry/backoff tasks, dead-letter queue
+│   └── tests/                    # Unit & integration test suites
+├── frontend/
+│   └── src/
+│       ├── api/                  # Typed /api/v1 client (auth, register, documents, search, SSE)
+│       └── components/           # LoginView (Sign In/Sign Up), Upload, Dashboard, Detail, Search, Inspector
+├── evaluation/
+│   ├── dataset/                  # Ground-truth dataset (gitignored binaries; generator included)
+│   ├── run_evaluation.py         # Real-pipeline + real-LLM evaluator
+│   ├── results.json              # Machine-readable evaluation run metrics
+│   └── EVALUATION_REPORT.md      # Script-generated benchmark report
+├── docs/                         # Architecture, DB, Pipelines, Deployment, Security, QA, Walkthrough
+├── samples/                      # Showcase test invoices (PDF, scan, JPG, PNG, TIFF, XLSX, XLS, CSV)
+└── scripts/                      # Seed, smoke test, and demo helpers
+```
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).

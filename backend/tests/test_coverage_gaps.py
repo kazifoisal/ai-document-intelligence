@@ -277,6 +277,9 @@ async def test_auth_deps_health_and_v1_api_failure_scenarios(
     active_user = SimpleNamespace(
         id=uid,
         username="alice",
+        email="alice@example.com",
+        full_name="Alice",
+        role="admin",
         password_hash=pw_hash,
         is_active=True,
         created_at=datetime.now(UTC),
@@ -284,6 +287,9 @@ async def test_auth_deps_health_and_v1_api_failure_scenarios(
     inactive_user = SimpleNamespace(
         id=uid,
         username="locked",
+        email="locked@example.com",
+        full_name="Locked",
+        role="user",
         password_hash=pw_hash,
         is_active=False,
         created_at=datetime.now(UTC),
@@ -318,7 +324,9 @@ async def test_auth_deps_health_and_v1_api_failure_scenarios(
     )
     monkeypatch.setattr(doc_repo, "get_document_or_raise", lambda _db, _did: fake_doc)
     monkeypatch.setattr(doc_repo, "list_failed_documents", lambda _db, _lim: [])
-    monkeypatch.setattr(doc_repo, "find_documents_by_sha256_batch", lambda _db, _s: {})
+    monkeypatch.setattr(
+        doc_repo, "find_documents_by_sha256_batch", lambda _db, _s, **_kw: {}
+    )
 
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://testserver"

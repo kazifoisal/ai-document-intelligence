@@ -1,6 +1,11 @@
 # Test & Verification Results
 
-Every result below was recorded from actual command executions in `/Users/kjnik/Downloads/AI-engineer-task` on `2026-12-04` (HEAD commit at test time: `0cc10e8`).
+Latest full run recorded on `2026-12-10` (raw pytest + coverage output saved verbatim in [`docs/TEST_RESULTS.txt`](TEST_RESULTS.txt)):
+- **Backend Unit & API Suite (`pytest --ignore=tests/integration --cov=app`):** **`302 passed, 0 failed, 0 skipped`** in `46.75s` (**`82%` total coverage** across `5,901` statements; `100%` on `search/hybrid.py`, `validation/base.py`, `validation/engine.py`, `security/passwords.py`, `security/rate_limit.py`, `pipeline/stages.py`, `processing/chunking.py`).
+- **Frontend Suite (`vitest run` + `tsc -b && vite build`):** **`3 test files / 7 tests passed`** in `1.03s`; production bundle built in `798ms`.
+- **Dependency Audits:** `pip-audit` -> `No known vulnerabilities found`; `npm audit --audit-level=high` -> `found 0 vulnerabilities`.
+
+Historical baseline (`2026-12-04`, commit `0cc10e8`, including local Docker Postgres integration suite):
 
 ---
 
