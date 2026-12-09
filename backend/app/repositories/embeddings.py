@@ -39,6 +39,7 @@ class SearchFilters:
     """Optional structured metadata and extraction filters for search queries."""
 
     document_id: uuid.UUID | None = None
+    owner_id: uuid.UUID | None = None
     status: DocumentStatus | None = None
     supplier: str | None = None
     invoice_number: str | None = None
@@ -50,7 +51,7 @@ class SearchFilters:
 
     @property
     def needs_document_join(self) -> bool:
-        return self.status is not None
+        return self.status is not None or self.owner_id is not None
 
     @property
     def needs_extraction_join(self) -> bool:
@@ -81,9 +82,11 @@ def _apply_search_filters(
     if filters.document_id is not None:
         stmt = stmt.where(Embedding.document_id == filters.document_id)
     if filters.needs_document_join:
-        stmt = stmt.join(Document, Document.id == Embedding.document_id).where(
-            Document.status == filters.status
-        )
+        stmt = stmt.join(Document, Document.id == Embedding.document_id)
+        if filters.status is not None:
+            stmt = stmt.where(Document.status == filters.status)
+        if filters.owner_id is not None:
+            stmt = stmt.where(Document.owner_id == filters.owner_id)
     if filters.needs_extraction_join:
         ranked = select(
             Extraction,

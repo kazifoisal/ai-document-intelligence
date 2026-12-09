@@ -24,15 +24,40 @@ class TokenResponse(BaseModel):
     expires_in: int
 
 
+class RegisterRequest(BaseModel):
+    """Self-service user signup payload."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    username: str = Field(
+        min_length=3,
+        max_length=64,
+        pattern=r"^[A-Za-z0-9_.@-]{3,64}$",
+        description="3-64 characters: letters, digits, _, ., @, -",
+    )
+    email: str = Field(
+        min_length=5,
+        max_length=255,
+        pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+        description="Valid email address",
+    )
+    password: str = Field(min_length=8, max_length=128)
+    full_name: str | None = Field(default=None, max_length=120)
+
+
 class UserResponse(_ORM):
     id: uuid.UUID
     username: str
+    email: str | None = None
+    full_name: str | None = None
+    role: str = "user"
     is_active: bool
     created_at: datetime
 
 
 class DocumentResponse(_ORM):
     id: uuid.UUID
+    owner_id: uuid.UUID | None = None
     original_filename: str
     mime_type: str
     size_bytes: int

@@ -1,5 +1,5 @@
 import { apiFetch } from "./client";
-import type { TokenResponse, UserResponse } from "./types";
+import type { RegisterRequest, TokenResponse, UserResponse } from "./types";
 
 export async function loginWithPassword(
   username: string,
@@ -11,6 +11,17 @@ export async function loginWithPassword(
     skipAuth: true,
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: body.toString(),
+  });
+}
+
+export async function registerAccount(
+  payload: RegisterRequest,
+): Promise<TokenResponse> {
+  return apiFetch<TokenResponse>("/api/v1/auth/register", {
+    method: "POST",
+    skipAuth: true,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
   });
 }
 

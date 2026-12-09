@@ -91,11 +91,21 @@ _UPLOAD_ERROR_STATUS = {
 }
 
 
-def _get_document(db: DbDep, document_id: uuid.UUID) -> Document:
+def _owner_scope(user: CurrentUser) -> uuid.UUID | None:
+    """Admins can access all workspace documents; regular users see only their own."""
+    return None if user.is_admin else user.id
+
+
+def _get_document(
+    db: DbDep, document_id: uuid.UUID, user: CurrentUser | None = None
+) -> Document:
     try:
-        return doc_repo.get_document_or_raise(db, document_id)
+        doc = doc_repo.get_document_or_raise(db, document_id)
     except NotFoundError as exc:
         raise error(status.HTTP_404_NOT_FOUND, "not_found", "document not found") from exc
+    if user is not None and not user.is_admin and doc.owner_id != user.id:
+        raise error(status.HTTP_404_NOT_FOUND, "not_found", "document not found")
+    return doc
 
 
 def _pagination(settings: SettingsDep, limit: int | None, offset: int) -> Pagination:
@@ -242,7 +252,7 @@ def upload_documents_v1(
             stored_items.append(stored)
 
         existing_by_sha = doc_repo.find_documents_by_sha256_batch(
-            db, [item.sha256 for item in stored_items]
+            db, [item.sha256 for item in stored_items], owner_id=_owner_scope(user)
         )
         seen_in_batch: dict[str, list[uuid.UUID]] = {}
         pending: list[tuple[Document, list[uuid.UUID]]] = []
@@ -253,6 +263,7 @@ def upload_documents_v1(
             document = doc_repo.create_document(
                 db,
                 DocumentCreate(
+                    owner_id=None if user.auth_method == "api_key" else user.id,
                     original_filename=stored.original_filename,
                     stored_path=str(stored.path),
                     mime_type=stored.kind.mime_type,
@@ -379,6 +390,7 @@ def list_documents_v1(
     items, total = doc_repo.list_documents_filtered(
         db,
         page,
+        owner_id=_owner_scope(user),
         status=status_filter,
         supplier=supplier,
         date_from=date_from,
@@ -418,7 +430,9 @@ def reprocess_failed_documents_v1(
             "invalid_pagination",
             f"limit {cap} exceeds DB_LIST_MAX_LIMIT={settings.db_list_max_limit}",
         )
-    requeued_docs = list(doc_repo.bulk_requeue_failed_documents(db, cap))
+    requeued_docs = list(
+        doc_repo.bulk_requeue_failed_documents(db, cap, owner_id=_owner_scope(user))
+    )
     db.commit()
 
     results: list[ReprocessJobResponse] = []
@@ -449,7 +463,7 @@ def get_document_v1(
     document_id: uuid.UUID, user: CurrentUser, db: DbDep
 ) -> DocumentDetailResponse:
     """Return document metadata, lifecycle status, dead-letter state, and per-stage progress."""
-    doc = _get_document(db, document_id)
+    doc = _get_document(db, document_id, user)
     history = list(hist_repo.list_history(db, document_id))
     pct, is_dlq, stages = _compute_stage_progress(doc, history)
     base = DocumentResponse.model_validate(doc)
@@ -480,7 +494,7 @@ def get_document_result_v1(
     pages_offset: Annotated[int, Query(ge=0)] = 0,
 ) -> DocumentResultResponse:
     """Return consolidated extraction, validation issues, and extracted pages for a document."""
-    doc = _get_document(db, document_id)
+    doc = _get_document(db, document_id, user)
     latest = ext_repo.get_latest_extraction(db, document_id)
     issues = issue_repo.list_issues(
         db, document_id, extraction_id=latest.id if latest is not None else None
@@ -508,7 +522,7 @@ def get_document_history_v1(
     document_id: uuid.UUID, user: CurrentUser, db: DbDep
 ) -> list[HistoryResponse]:
     """Return chronological stage-by-stage execution history for one document."""
-    _get_document(db, document_id)
+    _get_document(db, document_id, user)
     return [HistoryResponse.model_validate(h) for h in hist_repo.list_history(db, document_id)]
 
 
@@ -615,7 +629,7 @@ def patch_document_result_v1(
     settings: SettingsDep,
 ) -> PatchResultResponse:
     """Save a manual correction as version N+1, revalidate, and return updated status/issues."""
-    document = _get_document(db, document_id)
+    document = _get_document(db, document_id, user)
     if document.status not in (DocumentStatus.COMPLETED, DocumentStatus.NEEDS_REVIEW):
         raise error(
             status.HTTP_409_CONFLICT,
@@ -679,7 +693,7 @@ def reprocess_document_v1(
     settings: SettingsDep,
 ) -> ReprocessJobResponse:
     """Re-queue a single document and return its new Celery job ID."""
-    _get_document(db, document_id)
+    _get_document(db, document_id, user)
     try:
         document = doc_repo.update_document_status(db, document_id, DocumentStatus.QUEUED)
     except InvalidStatusTransitionError as exc:
@@ -708,7 +722,7 @@ def delete_document_v1(
     document_id: uuid.UUID, user: CurrentUser, db: DbDep, settings: SettingsDep
 ) -> Response:
     """Delete a document and its stored file."""
-    document = _get_document(db, document_id)
+    document = _get_document(db, document_id, user)
     stored_path = document.stored_path
     doc_repo.delete_document(db, document_id)
     db.commit()
@@ -732,7 +746,7 @@ def get_document_file_v1(
     settings: SettingsDep,
 ) -> Response:
     """Serve the safely stored original file for inline preview or download."""
-    document = _get_document(db, document_id)
+    document = _get_document(db, document_id, user)
     upload_root = settings.upload_dir.resolve()
     stored = Path(document.stored_path).resolve()
     if stored.is_relative_to(upload_root) and stored.is_file():
@@ -788,7 +802,7 @@ async def stream_document_events_v1(
 ) -> StreamingResponse:
     """Stream Server-Sent Events (stage, progress, complete) for one document."""
     enforce_rate_limit(request, response, "sse", str(user.id), settings.rate_limit_sse_per_minute)
-    _get_document(db, document_id)
+    _get_document(db, document_id, user)
     session_factory = request.app.state.session_factory
     poll_interval = settings.sse_poll_interval_seconds
     max_duration = settings.sse_max_duration_seconds

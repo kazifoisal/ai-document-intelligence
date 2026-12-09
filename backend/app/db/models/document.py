@@ -2,10 +2,22 @@
 
 from __future__ import annotations
 
+import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, CheckConstraint, DateTime, Index, Integer, String, Text, func
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    func,
+)
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -31,6 +43,11 @@ class Document(Base):
     __tablename__ = "documents"
 
     id: Mapped[UUIDPrimaryKey]
+    owner_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
     stored_path: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     mime_type: Mapped[str] = mapped_column(String(127), nullable=False)
@@ -74,6 +91,7 @@ class Document(Base):
             "status <> 'failed' OR error_message IS NOT NULL", name="failed_requires_error"
         ),
         Index("ix_documents_sha256", "sha256"),
+        Index("ix_documents_owner_id", "owner_id"),
         Index("ix_documents_status", "status"),
         Index("ix_documents_created_at", "created_at"),
         Index("ix_documents_status_created_at", "status", "created_at"),

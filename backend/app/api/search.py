@@ -76,8 +76,9 @@ def search_documents(
             "min_total must be <= max_total",
         )
 
+    owner_scope = None if user.is_admin else user.id
     filters: SearchFilters | None = None
-    if any(
+    if owner_scope is not None or any(
         v is not None
         for v in (
             doc_status,
@@ -91,6 +92,7 @@ def search_documents(
         )
     ):
         filters = SearchFilters(
+            owner_id=owner_scope,
             status=doc_status,
             supplier=supplier,
             invoice_number=invoice_number,

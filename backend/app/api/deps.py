@@ -47,9 +47,16 @@ class AuthPrincipal:
 
     id: uuid.UUID
     username: str
+    email: str | None = None
+    full_name: str | None = None
+    role: Literal["admin", "user"] = "user"
     is_active: bool = True
     auth_method: Literal["jwt", "api_key"] = "jwt"
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == "admin"
 
 
 def error(
@@ -161,6 +168,7 @@ def get_current_user(
         principal = AuthPrincipal(
             id=_API_KEY_PRINCIPAL_ID,
             username="api_key",
+            role="admin",
             is_active=True,
             auth_method="api_key",
         )
@@ -172,9 +180,13 @@ def get_current_user(
         user = user_repo.get_user(db, claims.user_id)
         if user is None or not user.is_active:
             raise unauthorized
+        user_role: Literal["admin", "user"] = "admin" if user.role == "admin" else "user"
         principal = AuthPrincipal(
             id=user.id,
             username=user.username,
+            email=user.email,
+            full_name=user.full_name,
+            role=user_role,
             is_active=user.is_active,
             auth_method="jwt",
             created_at=user.created_at,

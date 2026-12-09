@@ -38,6 +38,7 @@ def escape_like(term: str) -> str:
 def create_document(session: Session, data: DocumentCreate) -> Document:
     """Insert a new document in status ``queued`` and return it (flushed, not committed)."""
     document = Document(
+        owner_id=data.owner_id,
         original_filename=data.original_filename,
         stored_path=data.stored_path,
         mime_type=data.mime_type,
@@ -80,17 +81,19 @@ def find_documents_by_sha256(session: Session, sha256: str) -> Sequence[Document
 
 
 def find_documents_by_sha256_batch(
-    session: Session, sha256s: Sequence[str]
+    session: Session,
+    sha256s: Sequence[str],
+    *,
+    owner_id: uuid.UUID | None = None,
 ) -> dict[str, list[uuid.UUID]]:
     """Fetch matching document IDs for a batch of SHA-256 hashes in one SQL query."""
     normalized = sorted({s.lower() for s in sha256s if s})
     if not normalized:
         return {}
-    stmt = (
-        select(Document.sha256, Document.id)
-        .where(Document.sha256.in_(normalized))
-        .order_by(Document.created_at, Document.id)
-    )
+    stmt = select(Document.sha256, Document.id).where(Document.sha256.in_(normalized))
+    if owner_id is not None:
+        stmt = stmt.where(Document.owner_id == owner_id)
+    stmt = stmt.order_by(Document.created_at, Document.id)
     grouped: dict[str, list[uuid.UUID]] = {}
     for digest, doc_id in session.execute(stmt):
         grouped.setdefault(digest, []).append(doc_id)
@@ -101,11 +104,15 @@ def list_documents(
     session: Session,
     pagination: Pagination,
     status: DocumentStatus | None = None,
+    *,
+    owner_id: uuid.UUID | None = None,
 ) -> Sequence[Document]:
-    """List documents newest first, optionally filtered by status."""
+    """List documents newest first, optionally filtered by status and owner."""
     stmt = select(Document).order_by(Document.created_at.desc(), Document.id)
     if status is not None:
         stmt = stmt.where(Document.status == status)
+    if owner_id is not None:
+        stmt = stmt.where(Document.owner_id == owner_id)
     stmt = stmt.limit(pagination.limit).offset(pagination.offset)
     return session.scalars(stmt).all()
 
@@ -114,6 +121,7 @@ def list_documents_filtered(
     session: Session,
     pagination: Pagination,
     *,
+    owner_id: uuid.UUID | None = None,
     status: DocumentStatus | None = None,
     supplier: str | None = None,
     date_from: date | None = None,
@@ -128,6 +136,8 @@ def list_documents_filtered(
         for val in (supplier, date_from, date_to, invoice_number, min_total, max_total)
     )
     stmt = select(Document)
+    if owner_id is not None:
+        stmt = stmt.where(Document.owner_id == owner_id)
     if needs_extraction_filter:
         ranked = select(
             Extraction,
@@ -179,7 +189,12 @@ def list_failed_documents(session: Session, limit: int) -> Sequence[Document]:
     return session.scalars(stmt).all()
 
 
-def bulk_requeue_failed_documents(session: Session, limit: int) -> Sequence[Document]:
+def bulk_requeue_failed_documents(
+    session: Session,
+    limit: int,
+    *,
+    owner_id: uuid.UUID | None = None,
+) -> Sequence[Document]:
     """Transition up to ``limit`` failed documents to ``queued`` in one bulk UPDATE."""
     id_stmt = (
         select(Document.id)
@@ -188,6 +203,8 @@ def bulk_requeue_failed_documents(session: Session, limit: int) -> Sequence[Docu
         .limit(limit)
         .with_for_update()
     )
+    if owner_id is not None:
+        id_stmt = id_stmt.where(Document.owner_id == owner_id)
     doc_ids = list(session.scalars(id_stmt).all())
     if not doc_ids:
         return []

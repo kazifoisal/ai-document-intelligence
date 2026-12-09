@@ -39,15 +39,26 @@ export interface TokenResponse {
   expires_in: number;
 }
 
+export interface RegisterRequest {
+  username: string;
+  email: string;
+  password: string;
+  full_name?: string;
+}
+
 export interface UserResponse {
   id: string;
   username: string;
+  email?: string | null;
+  full_name?: string | null;
+  role?: "admin" | "user" | string;
   is_active: boolean;
   created_at: string;
 }
 
 export interface DocumentResponse {
   id: string;
+  owner_id?: string | null;
   original_filename: string;
   mime_type: string;
   size_bytes: number;

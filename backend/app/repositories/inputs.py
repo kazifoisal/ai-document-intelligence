@@ -9,6 +9,7 @@ one place, in addition to the database CHECK constraints.
 from __future__ import annotations
 
 import math
+import uuid
 from datetime import date
 from typing import Annotated, Any, Self
 
@@ -69,6 +70,7 @@ class DocumentCreate(_Strict):
     size_bytes: int = Field(ge=0)
     sha256: str = Field(pattern=r"^[0-9a-fA-F]{64}$")
     status: DocumentStatus = DocumentStatus.QUEUED
+    owner_id: uuid.UUID | None = None
 
     @field_validator("sha256")
     @classmethod

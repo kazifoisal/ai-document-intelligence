@@ -34,6 +34,7 @@ def bootstrap_admin(session_factory: sessionmaker[Session], settings: Settings) 
             session,
             settings.auth_bootstrap_admin_username,
             hash_password(password, settings.bcrypt_rounds),
+            role="admin",
         )
     logger.info("admin_bootstrapped", username=settings.auth_bootstrap_admin_username)
     return True
